@@ -1,0 +1,432 @@
+<style>
+  /* --- PROFESSIONAL FORUM DASHBOARD --- */
+  .fm-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px; gap: 16px; flex-wrap: wrap; }
+  .fm-title { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
+  .fm-subtitle { margin: 6px 0 0 0; font-size: 14px; color: var(--text-secondary); }
+
+  /* Feed Container */
+  #fmFeed { width: 100%; display: flex; flex-direction: column; gap: 20px; }
+
+  /* Thread Card */
+  .fm-card {
+    background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--r-lg);
+    padding: 28px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); position: relative;
+    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s, border-color 0.2s;
+    width: 100%;
+  }
+  .fm-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--border); }
+  
+  /* Header: Avatar + Author Info */
+  .fm-post-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .fm-author-block { display: flex; align-items: center; gap: 14px; }
+  
+  .fm-avatar-wrap { padding: 2px; background: var(--surface); border-radius: 50%; box-shadow: 0 0 0 2px var(--border-soft); }
+  .fm-avatar { 
+    width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; 
+    font-weight: 800; font-size: 18px; color: #fff; text-transform: uppercase; flex-shrink: 0;
+  }
+  
+  .fm-author-info { display: flex; flex-direction: column; gap: 2px; }
+  .fm-author-name { font-weight: 700; font-size: 15px; color: var(--text); line-height: 1.2; letter-spacing: -0.01em; }
+  .fm-date { font-size: 12px; font-weight: 500; color: var(--text-tertiary); }
+
+  /* Content */
+  .fm-content { padding-left: 60px; margin-bottom: 20px; }
+  .fm-post-title { font-size: 18px; font-weight: 800; color: var(--text); margin: 0 0 10px 0; line-height: 1.35; letter-spacing: -0.01em; }
+  .fm-post-body { font-size: 14.5px; color: var(--text-secondary); line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+
+  /* Media in Thread */
+  .fm-media-wrap { 
+    margin-top: 16px; border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--border-soft); 
+    background: var(--surface-2); width: 100%; display: flex; align-items: center; justify-content: center;
+  }
+  .fm-media-wrap img { width: 100%; max-height: 400px; object-fit: contain; cursor: zoom-in; display: block; }
+
+  /* 3-Dot Menu */
+  .menu-wrapper { position: relative; display: inline-block; text-align: left; }
+  .menu-btn { 
+    background: transparent; border: none; color: var(--text-tertiary); font-size: 22px; 
+    width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; border-radius: 50%; transition: all 0.2s; line-height: 1; padding-bottom: 6px; 
+  }
+  .menu-btn:hover { background: var(--surface-hover); color: var(--text); }
+  
+  .menu-content { 
+    display: none; position: absolute; right: 100%; top: 0; background: var(--surface); min-width: 150px; 
+    box-shadow: var(--shadow-lg); border: 1px solid var(--border); border-radius: var(--r-md); 
+    z-index: 99999; margin-right: 12px; flex-direction: column; padding: 6px; animation: modalIn 0.15s ease;
+  }
+  .menu-content.show { display: flex; }
+  
+  .menu-item { 
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: 13px; color: var(--text); 
+    cursor: pointer; border-radius: var(--r-sm); transition: background 0.15s; text-decoration: none; font-weight: 600; 
+  }
+  .menu-item:hover { background: var(--surface-hover); }
+  .menu-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .menu-item.delete { color: var(--danger); }
+  .menu-item.delete:hover { background: var(--danger-bg); }
+  .menu-item.delete svg { stroke: var(--danger); }
+
+  /* Replies Section */
+  .fm-replies-wrap { padding-left: 60px; margin-top: 16px; border-top: 1px dashed var(--border-soft); padding-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .fm-reply { background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: var(--r-md) var(--r-md) var(--r-md) 4px; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; }
+  .fm-reply-header { display: flex; justify-content: space-between; align-items: center; }
+  .fm-reply-author { font-size: 13px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .fm-reply-time { font-size: 11px; color: var(--text-tertiary); }
+  .fm-reply-body { font-size: 14px; color: var(--text-secondary); line-height: 1.5; white-space: pre-wrap; }
+
+  /* Reply Input */
+  .fm-reply-box { display: flex; gap: 12px; margin-top: 16px; padding-left: 60px; }
+  .fm-reply-input { flex: 1; border: 1px solid var(--border); border-radius: var(--r-full); padding: 10px 20px; font-size: 14px; font-family: inherit; outline: none; transition: border-color 0.2s; background: var(--surface); }
+  .fm-reply-input:focus { border-color: var(--primary); }
+  .fm-reply-btn { border-radius: var(--r-full); padding: 10px 24px; font-size: 14px; font-weight: 600; min-height: 42px; }
+
+  /* Modal Enhancements */
+  .fm-modal textarea { min-height: 140px; resize: vertical; line-height: 1.6; }
+  
+  /* Upload Area */
+  .fm-upload-box { border: 2px dashed var(--border); border-radius: var(--r-sm); padding: 20px; text-align: center; cursor: pointer; transition: all 0.2s; background: var(--surface-2); position: relative; margin-top: 6px; }
+  .fm-upload-box:hover { border-color: var(--primary); background: var(--primary-light); }
+  .fm-upload-box input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .fm-upload-icon { font-size: 24px; margin-bottom: 8px; }
+  .fm-upload-text { font-size: 13px; font-weight: 600; color: var(--text); }
+  .fm-upload-sub { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+  .fm-upload-preview { margin-top: 12px; display: none; position: relative; }
+  .fm-upload-preview img { width: 100%; max-height: 200px; object-fit: contain; border-radius: var(--r-sm); border: 1px solid var(--border-soft); }
+  .fm-remove-img { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.6); color: white; border: none; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; }
+</style>
+
+<div class="card" style="padding: 32px; width: 100%; max-width: 100%;">
+  <div class="fm-header">
+    <div>
+      <h2 class="fm-title">Community Forum</h2>
+      <p class="fm-subtitle">Discuss ideas, ask questions, and connect with the team.</p>
+    </div>
+    <button id="fmNewBtn" onclick="fmNew()" class="primary" style="padding: 12px 24px; font-size: 14px; border-radius: var(--r-sm); box-shadow: var(--shadow-sm); display: none; gap: 8px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      New Thread
+    </button>
+  </div>
+
+  <div id="fmLoading" class="loading">Loading forum…</div>
+  <div id="fmFeed" style="display: none;">
+    <!-- Threads will be injected here -->
+  </div>
+</div>
+
+<!-- New Thread Modal -->
+<div id="fmModal" class="modal hidden" style="z-index: 99999;">
+  <div class="modal-box fm-modal" style="max-width: 600px; padding: 32px;">
+    <h3 style="margin-bottom: 4px;">New Thread</h3>
+    <p style="font-size:14px;color:var(--text-secondary);margin-top:0;margin-bottom:24px;">Start a new discussion with the team.</p>
+    
+    <label>Title<input id="fm_Title" placeholder="e.g. How to improve our workflow?" style="font-size: 15px; font-weight: 600;"></label>
+    <label>Message<textarea id="fm_Body" placeholder="Write your thoughts here..."></textarea></label>
+    
+    <label style="margin-top: 16px;">Attachment (Optional)</label>
+    <div class="fm-upload-box" id="fmUploadBox">
+      <input type="file" id="fm_MediaInput" accept="image/*" onchange="fmHandleImage(event)">
+      <div class="fm-upload-icon">📸</div>
+      <div class="fm-upload-text">Click to upload an image</div>
+      <div class="fm-upload-sub">Auto-compressed to keep the system fast</div>
+    </div>
+    <div class="fm-upload-preview" id="fmUploadPreview">
+      <img id="fmPreviewImg" src="">
+      <button class="fm-remove-img" onclick="fmRemoveImage(event)">✕</button>
+    </div>
+
+    <div id="fm_Err" style="display:none;padding:10px 12px;background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border);border-radius:var(--r-sm);margin-top:16px;font-size:13px"></div>
+
+    <div class="modal-actions" style="margin-top: 28px;">
+      <button class="gray" onclick="document.getElementById('fmModal').classList.add('hidden')">Cancel</button>
+      <button class="primary" id="fmSaveBtn" onclick="fmSave()">Post Thread</button>
+    </div>
+  </div>
+</div>
+
+<!-- Image Lightbox -->
+<div id="fmLightbox" style="position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 999999; display: none; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out;" onclick="this.style.display='none'">
+  <img id="fmLightboxImg" src="" style="max-width: 100%; max-height: 95vh; object-fit: contain; border-radius: var(--r-sm); box-shadow: 0 10px 40px rgba(0,0,0,0.5);">
+</div>
+
+<script>
+{
+  let fmThreads = [];
+  let fmPosts = [];
+  let compressedBase64 = null;
+  window.MY_ROLE = 'guest';
+  window.MY_NAME = '';
+
+  const AVATAR_COLORS = ['#0b57d0', '#1e8e3e', '#d93025', '#f29900', '#9334e6', '#12b5cb', '#e52592'];
+  const getAvatarColor = (name) => {
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+  };
+
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.menu-wrapper')) {
+      document.querySelectorAll('.menu-content').forEach(m => m.classList.remove('show'));
+    }
+  });
+
+  function toggleMenu(e, id) {
+    e.stopPropagation();
+    document.querySelectorAll('.menu-content').forEach(m => {
+      if (m.id !== 'menu_' + id) m.classList.remove('show');
+    });
+    document.getElementById('menu_' + id).classList.toggle('show');
+  }
+
+  function formatDate(isoStr) {
+    if (!isoStr) return 'Just now';
+    const d = new Date(isoStr);
+    if (isNaN(d)) return isoStr;
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function openLightbox(src) {
+    document.getElementById('fmLightboxImg').src = src;
+    document.getElementById('fmLightbox').style.display = 'flex';
+  }
+
+  function fmRender() {
+    const feed = document.getElementById('fmFeed');
+    if (!feed) return;
+
+    if (!fmThreads.length) {
+      feed.innerHTML = `
+        <div class="empty-state" style="padding: 80px 20px; background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--r-lg);">
+          <div style="font-size: 48px; margin-bottom: 20px; opacity: 0.2;">💬</div>
+          <h3 style="margin: 0 0 8px 0; font-size: 18px; color: var(--text); font-weight: 700;">No threads yet</h3>
+          <p style="margin: 0; font-size: 14px; color: var(--text-secondary);">Be the first to start a discussion.</p>
+        </div>`;
+      return;
+    }
+
+    feed.innerHTML = '';
+    fmThreads.forEach(t => {
+      const authorName = t.Author || 'Admin';
+      const initials = authorName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+      const bgColor = getAvatarColor(authorName);
+      
+      const replies = fmPosts.filter(p => String(p.ThreadID) === String(t.ID));
+
+      const isAdmin = ['admin', 'hr'].includes(window.MY_ROLE);
+      const actionMenu = isAdmin ? `
+        <div class="menu-wrapper">
+          <button class="menu-btn" onclick="toggleMenu(event, '${t.ID}')" title="Options">&#8942;</button>
+          <div class="menu-content" id="menu_${t.ID}">
+            <a class="menu-item delete" onclick="fmDelThread('${t.ID}')">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+              Delete Thread
+            </a>
+          </div>
+        </div>` : '';
+
+      const mediaHtml = t.MediaURL ? `
+        <div class="fm-media-wrap">
+          <img src="${t.MediaURL}" onclick="openLightbox('${t.MediaURL}')" alt="Attachment">
+        </div>` : '';
+
+      const repliesHtml = replies.map(r => {
+        const rAuthor = r.Author || 'User';
+        return `
+          <div class="fm-reply">
+            <div class="fm-reply-header">
+              <div class="fm-reply-author">
+                <div class="fm-avatar" style="background: ${getAvatarColor(rAuthor)}; width: 24px; height: 24px; font-size: 10px;">${rAuthor.charAt(0).toUpperCase()}</div>
+                ${rAuthor}
+              </div>
+              <div class="fm-reply-time">${formatDate(r.PostedAt)}</div>
+            </div>
+            <div class="fm-reply-body">${r.Body || ''}</div>
+          </div>
+        `;
+      }).join('');
+
+      const div = document.createElement('div');
+      div.className = `fm-card`;
+      div.innerHTML = `
+        <div class="fm-post-header">
+          <div class="fm-author-block">
+            <div class="fm-avatar-wrap">
+              <div class="fm-avatar" style="background: ${bgColor};">${initials}</div>
+            </div>
+            <div class="fm-author-info">
+              <span class="fm-author-name">${authorName}</span>
+              <span class="fm-date">${formatDate(t.PostedAt)}</span>
+            </div>
+          </div>
+          ${actionMenu}
+        </div>
+        
+        <div class="fm-content">
+          <h3 class="fm-post-title">${t.Title || 'Untitled Thread'}</h3>
+          <div class="fm-post-body">${t.Body || ''}</div>
+          ${mediaHtml}
+        </div>
+
+        ${replies.length ? `<div class="fm-replies-wrap">${repliesHtml}</div>` : ''}
+
+        <div class="fm-reply-box">
+          <input type="text" id="reply_input_${t.ID}" class="fm-reply-input" placeholder="Write a reply..." onkeypress="if(event.key === 'Enter') fmReply('${t.ID}')">
+          <button class="primary fm-reply-btn" onclick="fmReply('${t.ID}')">Reply</button>
+        </div>
+      `;
+      feed.appendChild(div);
+    });
+  }
+
+  function loadForum() {
+    google.script.run
+      .withSuccessHandler(res => {
+        fmThreads = res.threads || [];
+        fmPosts = res.posts || [];
+        document.getElementById('fmLoading').style.display = 'none';
+        document.getElementById('fmFeed').style.display = 'flex';
+        fmRender();
+      })
+      .withFailureHandler(err => {
+        document.getElementById('fmLoading').textContent = 'Error loading forum: ' + err.message;
+      })
+      .forum_getAll(); // Calls the new single load function
+  }
+
+  function fmNew() {
+    document.getElementById('fm_Title').value = '';
+    document.getElementById('fm_Body').value = '';
+    fmRemoveImage();
+    document.getElementById('fm_Err').style.display = 'none';
+    document.getElementById('fmModal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('fm_Title').focus(), 150);
+  }
+
+  window.fmRemoveImage = function(e) {
+    if (e) e.stopPropagation();
+    compressedBase64 = null;
+    document.getElementById('fm_MediaInput').value = '';
+    document.getElementById('fmUploadPreview').style.display = 'none';
+    document.getElementById('fmUploadBox').style.display = 'block';
+    document.getElementById('fmPreviewImg').src = '';
+  };
+
+  window.fmHandleImage = function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 1000;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > MAX_WIDTH) {
+          height = Math.round((height * MAX_WIDTH) / width);
+          width = MAX_WIDTH;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
+
+        document.getElementById('fmPreviewImg').src = compressedBase64;
+        document.getElementById('fmUploadPreview').style.display = 'block';
+        document.getElementById('fmUploadBox').style.display = 'none';
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  function fmSave() {
+    const title = document.getElementById('fm_Title').value.trim();
+    const body = document.getElementById('fm_Body').value.trim();
+    const errBox = document.getElementById('fm_Err');
+
+    if (!title) { errBox.textContent = 'Please enter a title.'; errBox.style.display = 'block'; return; }
+    if (!body) { errBox.textContent = 'Please enter a message.'; errBox.style.display = 'block'; return; }
+
+    const rec = {
+      Title: title,
+      Body: body,
+      MediaURL: compressedBase64 || ''
+    };
+
+    const btn = document.getElementById('fmSaveBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Posting...'; }
+    errBox.style.display = 'none';
+
+    google.script.run
+      .withSuccessHandler(() => {
+        document.getElementById('fmModal').classList.add('hidden');
+        showToast('Thread posted', 'success');
+        if (btn) { btn.disabled = false; btn.textContent = 'Post Thread'; }
+        loadForum(); 
+      })
+      .withFailureHandler(err => {
+        errBox.textContent = err.message;
+        errBox.style.display = 'block';
+        if (btn) { btn.disabled = false; btn.textContent = 'Post Thread'; }
+      })
+      .forum_newThread(rec);
+  }
+
+  window.fmReply = function(threadID) {
+    const input = document.getElementById('reply_input_' + threadID);
+    const body = input.value.trim();
+    if (!body) return;
+
+    input.disabled = true;
+    
+    google.script.run
+      .withSuccessHandler(() => {
+        input.value = '';
+        input.disabled = false;
+        showToast('Reply posted', 'success');
+        loadForum();
+      })
+      .withFailureHandler(err => {
+        alert('Error posting reply: ' + err.message);
+        input.disabled = false;
+      })
+      .forum_reply({ ThreadID: threadID, Body: body });
+  };
+
+  window.fmDelThread = function(id) {
+    if (!confirm('Delete this thread and all its replies?')) return;
+    google.script.run.withSuccessHandler(() => {
+      showToast('Thread deleted', 'success');
+      loadForum();
+    }).forum_deleteThread(id);
+    document.querySelectorAll('.menu-content').forEach(m => m.classList.remove('show'));
+  };
+
+  function initForum() {
+    google.script.run.withSuccessHandler(ctx => {
+      window.MY_ROLE = ctx.role;
+      window.MY_NAME = ctx.name || ctx.email || 'User';
+
+      if (['admin', 'hr'].includes(ctx.role)) {
+        document.getElementById('fmNewBtn').style.display = 'inline-flex';
+      }
+
+      loadForum();
+    }).getMyContext();
+  }
+
+  window.toggleMenu = toggleMenu;
+  window.fmNew = fmNew;
+  window.fmSave = fmSave;
+  window.openLightbox = openLightbox;
+
+  initForum();
+}
+</script>

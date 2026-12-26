@@ -1,0 +1,352 @@
+<style>
+  /* --- PROFESSIONAL REPORTS DASHBOARD --- */
+  .rp-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; gap: 16px; flex-wrap: wrap; }
+  .rp-title { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
+  .rp-subtitle { margin: 4px 0 0 0; font-size: 13px; color: var(--text-secondary); }
+
+  /* Filter Bar */
+  .rp-filters { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--surface-2); padding: 16px 20px; border-radius: var(--r-md); border: 1px solid var(--border-soft); margin-bottom: 24px; }
+  .rp-filter-group { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+  .rp-filter-group input, .rp-filter-group select { margin: 0; padding: 8px 12px; min-height: 38px; width: auto; border-radius: var(--r-sm); }
+  .rp-refresh-btn { margin: 0; margin-left: auto; min-height: 38px; padding: 0 24px; border-radius: var(--r-sm); }
+
+  /* Modern Tabs */
+  .rp-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 24px; background: var(--surface-2); padding: 4px; border-radius: var(--r-sm); width: fit-content; max-width: 100%; border: 1px solid var(--border-soft); }
+  .rp-tab { background: transparent; color: var(--text-secondary); padding: 8px 20px; margin: 0; min-height: 36px; font-size: 13.5px; border-radius: var(--r-xs); font-weight: 600; border: none; cursor: pointer; transition: all 0.2s; }
+  .rp-tab:hover { background: var(--surface-hover); color: var(--text); }
+  .rp-tab.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-xs); font-weight: 700; }
+
+  /* Summary Cards */
+  .rp-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 20px 0; }
+  .rp-summary-card { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--r-md); padding: 20px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; position: relative; overflow: hidden; }
+  .rp-summary-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--primary); }
+  .rp-summary-card.sales::before { background: var(--success); }
+  .rp-summary-card.expenses::before { background: var(--danger); }
+  .rp-summary-card.profit::before { background: var(--primary); }
+  
+  .rp-summary-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.05em; margin-bottom: 8px; }
+  .rp-summary-val { font-size: 24px; font-weight: 800; color: var(--text); line-height: 1.1; letter-spacing: -0.02em; }
+  .rp-summary-val.positive { color: var(--success); }
+  .rp-summary-val.negative { color: var(--danger); }
+
+  /* Table Styles */
+  .rp-table-wrap { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--r-md); overflow: hidden; margin-top: 20px; }
+  .rp-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .rp-table th { background: var(--surface-2); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border-soft); white-space: nowrap; }
+  .rp-table td { padding: 14px 16px; border-bottom: 1px solid var(--border-soft); color: var(--text); }
+  .rp-table tr:last-child td { border-bottom: none; }
+  .rp-table tr:hover td { background: var(--surface-hover); }
+
+  /* Action Bar */
+  .rp-actions { display: flex; justify-content: flex-end; margin-top: 20px; gap: 12px; }
+  #rpDownloadMsg { display: none; padding: 12px 14px; border-radius: var(--r-sm); margin-bottom: 16px; font-size: 13px; font-weight: 500; background: var(--primary-light); color: var(--primary); border: 1px solid var(--primary-soft); }
+</style>
+
+<div class="card" style="padding: 32px;">
+  <div class="rp-header">
+    <div>
+      <h2 class="rp-title">Reports & Exports</h2>
+      <p class="rp-subtitle">Generate detailed reports and export data for your accounting.</p>
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="rp-filters">
+    <div class="rp-filter-group">
+      <span>From</span>
+      <input id="rp_From" type="date">
+    </div>
+    <div class="rp-filter-group">
+      <span>To</span>
+      <input id="rp_To" type="date">
+    </div>
+    
+    <!-- NEW: Category Filter (only shows on Expenses tab) -->
+    <div class="rp-filter-group" id="rp_CatWrap" style="display:none; padding-left: 12px; border-left: 1px solid var(--border);">
+      <span>Category</span>
+      <select id="rp_Category" onchange="rpApplyFilter()">
+        <option value="All">All Categories</option>
+      </select>
+    </div>
+
+    <button class="primary rp-refresh-btn" onclick="rpRefresh()">Refresh Data</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="rp-tabs">
+    <button id="tab_pl" class="rp-tab active" onclick="rpTab('pl')">Profit & Loss</button>
+    <button id="tab_sales" class="rp-tab" onclick="rpTab('sales')">Sales</button>
+    <button id="tab_exp" class="rp-tab" onclick="rpTab('exp')">Expenses</button>
+    <button id="tab_att" class="rp-tab" onclick="rpTab('att')">Attendance</button>
+    <button id="tab_payroll" class="rp-tab" onclick="rpTab('payroll')">Payroll</button>
+  </div>
+
+  <div id="rpLoading" class="loading" style="display:none;">Generating report…</div>
+  <div id="rpBody" style="display:none"></div>
+</div>
+
+<script>
+{
+  let rpCurrent = 'pl', rpFrom = '', rpTo = '';
+  let rpRawExpenses = []; // Store raw expenses for the dropdown filter
+  
+  function fmtMoney(v) { return '₱' + Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  
+  function rpRenderPL(r) {
+    const isProfit = Number(r.profit) >= 0;
+    document.getElementById('rpBody').innerHTML = `
+      <div class="rp-summary-grid">
+        <div class="rp-summary-card sales">
+          <div class="rp-summary-lbl">Total Sales</div>
+          <div class="rp-summary-val">${fmtMoney(r.salesTotal)}</div>
+        </div>
+        <div class="rp-summary-card expenses">
+          <div class="rp-summary-lbl">Total Expenses</div>
+          <div class="rp-summary-val">${fmtMoney(r.expensesTotal)}</div>
+        </div>
+        <div class="rp-summary-card profit">
+          <div class="rp-summary-lbl">Profit / Loss</div>
+          <div class="rp-summary-val ${isProfit ? 'positive' : 'negative'}">${isProfit ? '+' : ''}${fmtMoney(r.profit)}</div>
+        </div>
+      </div>
+      <p style="color:var(--text-secondary);font-size:13px;margin-top:16px;">Based on <b>${r.salesCount}</b> sale(s) and <b>${r.expensesCount}</b> expense(s) in the selected range.</p>
+      <div class="rp-actions">
+        <button class="green" onclick="rpExport('pl')">Download P&L (CSV)</button>
+      </div>
+    `;
+  }
+
+  function rpRenderSales(r) {
+    const rows = r.rows.slice().reverse().map(s => `
+      <tr>
+        <td>${s.Date||''}</td>
+        <td><span class="badge Inactive">${s.Type || 'Invoice'}</span></td>
+        <td>${s.ItemsJSON ? 'Multiple Items' : '—'}</td>
+        <td><b>${fmtMoney(s.Total)}</b></td>
+        <td>${s.Customer||'—'}</td>
+        <td style="font-size:12px; color:var(--text-secondary);">${s.Salesperson||'—'}</td>
+      </tr>
+    `).join('');
+
+    document.getElementById('rpBody').innerHTML = `
+      <div class="rp-summary-grid">
+        <div class="rp-summary-card sales">
+          <div class="rp-summary-lbl">Total Revenue</div>
+          <div class="rp-summary-val">${fmtMoney(r.total)}</div>
+        </div>
+        <div class="rp-summary-card">
+          <div class="rp-summary-lbl">Transactions</div>
+          <div class="rp-summary-val">${r.count}</div>
+        </div>
+      </div>
+      <div id="rpDownloadMsg"></div>
+      <div class="rp-actions">
+        <button class="green" onclick="rpExport('sales')">Download CSV</button>
+      </div>
+      <div class="rp-table-wrap">
+        <table class="rp-table">
+          <thead><tr><th>Date</th><th>Type</th><th>Items</th><th>Total</th><th>Customer</th><th>Salesperson</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="6"><div class="empty-state">No sales in range.</div></td></tr>'}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function rpRenderExp(r) {
+    rpRawExpenses = r.rows; // Save for filtering
+    
+    // Populate Category Dropdown
+    const cats = [...new Set(r.rows.map(e => e.Category).filter(Boolean))].sort();
+    const catSel = document.getElementById('rp_Category');
+    catSel.innerHTML = '<option value="All">All Categories</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+    
+    // Apply filter if one was already selected
+    rpApplyFilter();
+  }
+
+  function rpApplyFilter() {
+    const cat = document.getElementById('rp_Category').value;
+    const filtered = cat === 'All' ? rpRawExpenses : rpRawExpenses.filter(e => e.Category === cat);
+    
+    const total = filtered.reduce((s,r) => s + Number(r.Amount||0), 0);
+    
+    const rows = filtered.slice().reverse().map(e => `
+      <tr>
+        <td>${e.Date||''}</td>
+        <td><span class="badge Draft">${e.Category||'General'}</span></td>
+        <td>${e.Description||'—'}</td>
+        <td><b>${fmtMoney(e.Amount)}</b></td>
+        <td>${e.PaidTo||'—'}</td>
+        <td style="font-size:12px; color:var(--text-secondary);">${e.ReporterName||'—'}</td>
+      </tr>
+    `).join('');
+
+    document.getElementById('rpBody').innerHTML = `
+      <div class="rp-summary-grid">
+        <div class="rp-summary-card expenses">
+          <div class="rp-summary-lbl">Total Expenses</div>
+          <div class="rp-summary-val">${fmtMoney(total)}</div>
+        </div>
+        <div class="rp-summary-card">
+          <div class="rp-summary-lbl">Entries</div>
+          <div class="rp-summary-val">${filtered.length}</div>
+        </div>
+      </div>
+      <div id="rpDownloadMsg"></div>
+      <div class="rp-actions">
+        <button class="green" onclick="rpExport('exp')">Download CSV</button>
+      </div>
+      <div class="rp-table-wrap">
+        <table class="rp-table">
+          <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Paid To</th><th>Reporter</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="6"><div class="empty-state">No expenses found.</div></td></tr>'}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function rpRenderAtt(rows) {
+    const body = rows.map(r => `
+      <tr>
+        <td><div style="font-weight:600;">${r.name}</div></td>
+        <td><b>${r.days}</b> days</td>
+        <td>${r.hours} hrs</td>
+      </tr>
+    `).join('');
+
+    document.getElementById('rpBody').innerHTML = `
+      <div id="rpDownloadMsg"></div>
+      <div class="rp-actions" style="margin-top:0; margin-bottom:20px;">
+        <button class="green" onclick="rpExport('att')">Download CSV</button>
+      </div>
+      <div class="rp-table-wrap">
+        <table class="rp-table">
+          <thead><tr><th>Employee</th><th>Days Present</th><th>Total Hours</th></tr></thead>
+          <tbody>${body || '<tr><td colspan="3"><div class="empty-state">No attendance in range.</div></td></tr>'}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function rpRenderPayroll(rows) {
+    const filtered = rows.filter(p => (!rpFrom || p.PeriodStart >= rpFrom) && (!rpTo || p.PeriodEnd <= rpTo));
+    const body = filtered.slice().reverse().map(p => `
+      <tr>
+        <td><div style="font-weight:600;">${p.EmpID||''}</div></td>
+        <td style="font-size:12px; color:var(--text-secondary);">${p.PeriodStart||''} &rarr; ${p.PeriodEnd||''}</td>
+        <td>${fmtMoney(p.GrossPay)}</td>
+        <td style="color:var(--danger);">-${fmtMoney(p.Deductions)}</td>
+        <td style="color:var(--danger);">-${fmtMoney(p.LoanDeduct)}</td>
+        <td><b>${fmtMoney(p.NetPay)}</b></td>
+        <td><span class="badge ${p.Status === 'Paid' ? 'Approved' : 'Pending'}">${p.Status||'Draft'}</span></td>
+      </tr>
+    `).join('');
+
+    document.getElementById('rpBody').innerHTML = `
+      <div id="rpDownloadMsg"></div>
+      <div class="rp-actions" style="margin-top:0; margin-bottom:20px;">
+        <button class="green" onclick="rpExport('payroll')">Download CSV</button>
+      </div>
+      <div class="rp-table-wrap">
+        <table class="rp-table">
+          <thead><tr><th>Employee</th><th>Period</th><th>Gross</th><th>Deductions</th><th>Loan</th><th>Net</th><th>Status</th></tr></thead>
+          <tbody>${body || '<tr><td colspan="7"><div class="empty-state">No payroll in range.</div></td></tr>'}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function rpLoad(tab) {
+    document.getElementById('rpBody').style.display = 'none'; 
+    document.getElementById('rpLoading').style.display = 'block';
+    
+    // Toggle Category Filter visibility
+    document.getElementById('rp_CatWrap').style.display = (tab === 'exp') ? 'flex' : 'none';
+    
+    const complete = handler => r => { 
+      document.getElementById('rpLoading').style.display = 'none'; 
+      document.getElementById('rpBody').style.display = 'block'; 
+      handler(r); 
+    };
+    
+    if (tab === 'pl') google.script.run.withSuccessHandler(complete(rpRenderPL)).reports_pl(rpFrom, rpTo);
+    if (tab === 'sales') google.script.run.withSuccessHandler(complete(rpRenderSales)).reports_sales(rpFrom, rpTo);
+    if (tab === 'exp') google.script.run.withSuccessHandler(complete(rpRenderExp)).reports_expenses(rpFrom, rpTo);
+    if (tab === 'att') google.script.run.withSuccessHandler(complete(rpRenderAtt)).reports_attendance(rpFrom, rpTo);
+    if (tab === 'payroll') google.script.run.withSuccessHandler(complete(rpRenderPayroll)).payroll_list();
+  }
+  
+  function rpRefresh() { 
+    rpFrom = document.getElementById('rp_From').value; 
+    rpTo = document.getElementById('rp_To').value; 
+    rpLoad(rpCurrent); 
+  }
+  
+  function rpTab(tab) { 
+    rpCurrent = tab; 
+    ['pl','sales','exp','att','payroll'].forEach(t => { 
+      const el = document.getElementById('tab_' + t); 
+      if (el) el.classList.toggle('active', t === tab); 
+    }); 
+    rpLoad(tab); 
+  }
+  
+  function rpExport(tab) {
+    const msg = document.getElementById('rpDownloadMsg');
+    if (msg) {
+      msg.innerHTML = 'Generating CSV file in Google Drive…';
+      msg.style.display = 'block';
+    }
+    
+    const done = res => { 
+      if (msg) msg.innerHTML = '✅ Downloaded: <a href="' + res.url + '" target="_blank" style="color:var(--primary); text-decoration:underline;"><b>' + res.name + '</b></a> (' + res.rows + ' rows)'; 
+      else showToast('Downloaded: ' + res.name, 'success');
+    };
+    
+    const fail = err => { 
+      if (msg) { msg.innerHTML = '❌ Failed: ' + (err && err.message || err); msg.style.background = 'var(--danger-bg)'; msg.style.color = 'var(--danger)'; msg.style.borderColor = 'var(--danger-border)'; } 
+      else showToast('Export failed', 'error');
+    };
+    
+    if (tab === 'sales') google.script.run.withSuccessHandler(done).withFailureHandler(fail).export_sales(rpFrom, rpTo);
+    if (tab === 'exp') google.script.run.withSuccessHandler(done).withFailureHandler(fail).export_expenses(rpFrom, rpTo);
+    if (tab === 'att') google.script.run.withSuccessHandler(done).withFailureHandler(fail).export_attendance(rpFrom, rpTo);
+    if (tab === 'payroll') google.script.run.withSuccessHandler(done).withFailureHandler(fail).export_payroll(rpFrom, rpTo);
+    
+    if (tab === 'pl') {
+      google.script.run.withSuccessHandler(pl => {
+        const csv = 'Metric,Value\n"Total Sales","' + pl.salesTotal + '"\n"Total Expenses","' + pl.expensesTotal + '"\n"Profit / Loss","' + pl.profit + '"\n';
+        const blob = new Blob([csv], { type: 'text/csv' }); 
+        const a = document.createElement('a'); 
+        a.href = URL.createObjectURL(blob); 
+        a.download = 'ProfitLoss-' + rpFrom + '_to_' + rpTo + '.csv'; 
+        a.click();
+        if (msg) msg.innerHTML = '✅ P&L CSV downloaded locally.';
+      }).withFailureHandler(fail).reports_pl(rpFrom, rpTo);
+    }
+  }
+  
+  (function initDates() {
+    const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+    const fmt = d => {
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return d.getFullYear() + '-' + mm + '-' + dd;
+    };
+    document.getElementById('rp_From').value = fmt(new Date(y, m, 1)); 
+    document.getElementById('rp_To').value = fmt(new Date(y, m + 1, 0));
+    rpFrom = document.getElementById('rp_From').value; 
+    rpTo = document.getElementById('rp_To').value;
+  })();
+  
+  document.getElementById('rp_From').onchange = rpRefresh; 
+  document.getElementById('rp_To').onchange = rpRefresh;
+  
+  window.rpRefresh = rpRefresh;
+  window.rpTab = rpTab;
+  window.rpExport = rpExport;
+  window.rpApplyFilter = rpApplyFilter;
+
+  rpLoad('pl');
+}
+</script>

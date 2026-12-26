@@ -1,0 +1,303 @@
+<style>
+  /* --- PROFESSIONAL USERS DASHBOARD --- */
+  .us-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; gap: 16px; flex-wrap: wrap; }
+  .us-title { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
+  .us-subtitle { margin: 4px 0 0 0; font-size: 13px; color: var(--text-secondary); }
+
+  /* Toolbar */
+  .us-toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 24px; background: var(--surface-2); padding: 16px 20px; border-radius: var(--r-md); border: 1px solid var(--border-soft); }
+  .us-toolbar input { flex: 1; min-width: 250px; margin: 0; min-height: 42px; border-radius: var(--r-sm); font-size: 14px; border: 1px solid var(--border); }
+  .us-toolbar select { margin: 0; min-height: 42px; width: auto; min-width: 150px; border-radius: var(--r-sm); font-size: 14px; border: 1px solid var(--border); font-weight: 600; color: var(--text); }
+  .us-add-btn { margin: 0; min-height: 42px; padding: 0 24px; border-radius: var(--r-sm); }
+
+  /* Table Panel */
+  .us-table-panel { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--r-md); box-shadow: var(--shadow-sm); overflow: visible; }
+  .us-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .us-table th { padding: 16px; text-align: left; font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border-soft); background: var(--surface-2); white-space: nowrap; }
+  .us-table td { padding: 16px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+  .us-table tr:hover td { background: var(--surface-hover); }
+  .us-table tr:last-child td { border-bottom: none; }
+
+  /* Cells */
+  .us-user-cell { display: flex; align-items: center; gap: 14px; }
+  .us-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; color: white; flex-shrink: 0; text-transform: uppercase; box-shadow: var(--shadow-xs); }
+  .us-name-block { display: flex; flex-direction: column; gap: 2px; }
+  .us-name { font-weight: 700; color: var(--text); font-size: 14.5px; }
+  .us-email { font-size: 12px; color: var(--text-secondary); }
+
+  .us-emp-block { display: flex; flex-direction: column; gap: 2px; }
+  .us-emp-no { font-weight: 700; color: var(--text); font-size: 13px; }
+  .us-emp-linked { font-size: 11px; color: var(--text-secondary); font-style: italic; }
+
+  /* Role Badges */
+  .role-badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: var(--r-full); font-size: 11px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; border: 1px solid transparent; }
+  .role-admin { background: #fce8e6; color: #c5221f; border-color: #fad2cf; }
+  .role-hr { background: #e6f4ea; color: #1e8e3e; border-color: #ceead6; }
+  .role-finance { background: #e8f0fe; color: #0b57d0; border-color: #d3e3fd; }
+  .role-employee { background: #fef7e0; color: #b06000; border-color: #feefc3; }
+  .role-guest { background: var(--surface-2); color: var(--text-secondary); border-color: var(--border); }
+
+  /* 3-Dot Menu */
+  .menu-wrapper { position: relative; display: inline-block; text-align: left; }
+  .menu-btn { 
+    background: transparent !important; border: none !important; color: var(--text-secondary); font-size: 24px; 
+    padding: 0 8px !important; cursor: pointer; border-radius: var(--r-sm); line-height: 1; transition: background 0.2s; 
+    height: 32px; display: flex; align-items: center; justify-content: center; 
+  }
+  .menu-btn:hover { background: var(--border-soft) !important; color: var(--text); }
+  
+  .menu-content { 
+    display: none; position: absolute; right: 100%; top: 0; background: var(--surface); min-width: 160px; 
+    box-shadow: var(--shadow-lg); border: 1px solid var(--border); border-radius: var(--r-sm); 
+    z-index: 99999; margin-right: 8px; flex-direction: column; padding: 6px;
+  }
+  .menu-content.show { display: flex; animation: modalIn 0.15s ease; }
+  
+  .menu-item { 
+    display: flex; align-items: center; gap: 10px; padding: 10px 14px; font-size: 13px; color: var(--text); 
+    cursor: pointer; border-bottom: 1px solid var(--border-soft); transition: background 0.15s; 
+    text-decoration: none; font-weight: 500; 
+  }
+  .menu-item:last-child { border-bottom: none; }
+  .menu-item:hover { background: var(--surface-hover); }
+  .menu-item svg { width: 14px; height: 14px; flex-shrink: 0; }
+  
+  .menu-item.delete { color: var(--danger); }
+  .menu-item.delete:hover { background: var(--danger-bg); }
+  .menu-item.delete svg { stroke: var(--danger); }
+</style>
+
+<div class="card" style="padding: 32px;">
+  <div class="us-header">
+    <div>
+      <h2 class="us-title">Users & Roles</h2>
+      <p class="us-subtitle">Manage who can access the system and link them to employee records.</p>
+    </div>
+  </div>
+
+  <div class="us-toolbar">
+    <input id="usSearch" placeholder="Search by name or email..." oninput="usRender()">
+    
+    <!-- NEW: Role Filter -->
+    <select id="usRoleFilter" onchange="usRender()">
+      <option value="All">All Roles</option>
+      <option value="admin">Admin</option>
+      <option value="hr">HR</option>
+      <option value="finance">Finance</option>
+      <option value="employee">Employee</option>
+      <option value="guest">Guest</option>
+    </select>
+
+    <button class="primary us-add-btn" onclick="usNew()">+ Add User</button>
+  </div>
+
+  <div id="usLoading" class="loading">Loading users…</div>
+  
+  <div class="us-table-panel" id="usTableWrap" style="display:none">
+    <table class="us-table">
+      <thead>
+        <tr>
+          <th>User Details</th>
+          <th>Role</th>
+          <th>Linked Employee</th>
+          <th style="text-align:right">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="usTbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add / Update Modal -->
+<div id="usModal" class="modal hidden" style="z-index: 99999;">
+  <div class="modal-box" style="max-width: 480px;">
+    <h3>Add / Update User</h3>
+    <p style="font-size:13px;color:var(--text-secondary);margin-top:0;margin-bottom:20px;">Link a user's login credentials to an employee profile.</p>
+    
+    <label>Email Address<input id="us_Email" type="email" placeholder="name@company.com"></label>
+    <label>Full Name<input id="us_Name" placeholder="e.g. John Doe"></label>
+    <label>Password <span style="color:var(--text-tertiary);font-weight:400;font-size:11px">(leave blank to keep existing)</span><input id="us_Password" type="password" autocomplete="new-password"></label>
+    <label>System Role<select id="us_Role">
+      <option value="employee">Employee (Basic Access)</option>
+      <option value="admin">Admin (Full Access)</option>
+      <option value="hr">HR (People Management)</option>
+      <option value="finance">Finance (Payroll & Sales)</option>
+      <option value="guest">Guest (View Only)</option>
+    </select></label>
+    <label>Link to Employee (Optional)<select id="us_EmpID"><option value="">-- none --</option></select></label>
+    
+    <div class="modal-actions" style="margin-top:24px;">
+      <button class="gray" onclick="document.getElementById('usModal').classList.add('hidden')">Cancel</button>
+      <button class="primary" onclick="usSave()">Save User</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+  let usData = [], usEmps = [];
+  
+  const AVATAR_COLORS = ['#0b57d0', '#1e8e3e', '#d93025', '#f29900', '#9334e6', '#12b5cb', '#e52592'];
+  const getAvatarColor = (name) => {
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+  };
+
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.menu-wrapper')) {
+      document.querySelectorAll('.menu-content').forEach(m => m.classList.remove('show'));
+    }
+  });
+
+  function toggleMenu(e, email) {
+    e.stopPropagation();
+    document.querySelectorAll('.menu-content').forEach(m => {
+      if (m.id !== 'menu_' + email) m.classList.remove('show');
+    });
+    document.getElementById('menu_' + email).classList.toggle('show');
+  }
+
+  function usRender() {
+    const q = document.getElementById('usSearch').value.toLowerCase(); 
+    const roleFilter = document.getElementById('usRoleFilter').value;
+    const tb = document.getElementById('usTbody'); 
+    if (!tb) return; 
+    
+    const filtered = usData.filter(u => {
+      // Search filter
+      const matchesSearch = !q || JSON.stringify(u).toLowerCase().includes(q);
+      // Role filter
+      const matchesRole = roleFilter === 'All' || (u.Role || '').toLowerCase() === roleFilter.toLowerCase();
+      
+      return matchesSearch && matchesRole;
+    });
+    
+    if (!filtered.length) {
+      tb.innerHTML = '<tr><td colspan="4"><div class="empty-state" style="padding:40px; text-align:center; color:var(--text-tertiary)">No users found matching your filter.</div></td></tr>';
+      return;
+    }
+
+    tb.innerHTML = filtered.map(u => {
+      const initials = u.Name ? u.Name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase() : '?';
+      const bgColor = getAvatarColor(u.Name || u.Email || 'X');
+      
+      const roleCls = `role-${(u.Role || 'guest').toLowerCase()}`;
+      
+      const empHtml = u.EmpNo 
+        ? `<div class="us-emp-block">
+             <span class="us-emp-no">${u.EmpNo}</span>
+             <span class="us-emp-linked">${u.LinkedName}</span>
+           </div>`
+        : `<span style="color:var(--text-tertiary); font-size:12px; font-style:italic;">Not linked</span>`;
+
+      const actionMenu = `
+        <div class="menu-wrapper">
+          <button class="menu-btn" onclick="toggleMenu(event, '${u.Email}')">&#8942;</button>
+          <div class="menu-content" id="menu_${u.Email}">
+            <a class="menu-item" onclick="usResetPw('${u.Email}')">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+              </svg>
+              Reset Password
+            </a>
+            <a class="menu-item delete" onclick="usDel('${u.Email}')">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+              </svg>
+              Remove User
+            </a>
+          </div>
+        </div>
+      `;
+
+      return `
+        <tr>
+          <td>
+            <div class="us-user-cell">
+              <div class="us-avatar" style="background:${bgColor}">${initials}</div>
+              <div class="us-name-block">
+                <span class="us-name">${u.Name || 'Unnamed User'}</span>
+                <span class="us-email">${u.Email}</span>
+              </div>
+            </div>
+          </td>
+          <td><span class="role-badge ${roleCls}">${u.Role || 'employee'}</span></td>
+          <td>${empHtml}</td>
+          <td style="text-align:right">${actionMenu}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function refreshUs() { 
+    google.script.run.withSuccessHandler(rows => { 
+      usData = rows || []; 
+      document.getElementById('usLoading').style.display = 'none';
+      document.getElementById('usTableWrap').style.display = 'block';
+      usRender(); 
+    }).users_list(); 
+  }
+  
+  function usNew() { 
+    ['Email','Name','Password'].forEach(k => document.getElementById('us_'+k).value = ''); 
+    document.getElementById('us_Role').value = 'employee'; 
+    document.getElementById('us_EmpID').value = ''; 
+    document.getElementById('usModal').classList.remove('hidden'); 
+  }
+  
+  function usSave() {
+    const rec = { 
+      Email: document.getElementById('us_Email').value.trim().toLowerCase(), 
+      Name: document.getElementById('us_Name').value.trim(), 
+      Role: document.getElementById('us_Role').value, 
+      EmpID: document.getElementById('us_EmpID').value 
+    };
+    
+    const pw = document.getElementById('us_Password').value.trim(); 
+    if (pw) rec.Password = pw;
+    
+    if (!rec.Email) return alert('Email is required');
+    if (!rec.Name) return alert('Name is required');
+    
+    google.script.run.withSuccessHandler(() => { 
+      refreshUs(); 
+      document.getElementById('usModal').classList.add('hidden'); 
+      showToast('User saved successfully', 'success'); 
+    }).withFailureHandler(err => alert('Error: ' + err.message)).users_save(rec);
+  }
+  
+  function usDel(email) { 
+    if (!confirm('Are you sure you want to remove system access for ' + email + '?')) return; 
+    google.script.run.withSuccessHandler(() => {
+      showToast('User removed', 'success');
+      refreshUs();
+    }).users_delete(email); 
+  }
+
+  window.usResetPw = function(email) {
+    if (!confirm('Reset password for ' + email + ' to "123456"?')) return;
+    google.script.run
+      .withSuccessHandler(res => {
+        showToast('Password reset to: ' + res.defaultPass, 'success');
+      })
+      .withFailureHandler(err => alert('Error: ' + err.message))
+      .user_resetPassword(email);
+  };
+  
+  // Initial Load
+  google.script.run.withSuccessHandler(emps => {
+    usEmps = emps || []; 
+    const sel = document.getElementById('us_EmpID');
+    if (sel) sel.innerHTML = '<option value="">-- none --</option>' + usEmps.map(e => `<option value="${e.ID}">${e.Name} (${e.EmpNo || e.ID})</option>`).join('');
+    
+    refreshUs();
+  }).emp_list();
+  
+  window.toggleMenu = toggleMenu;
+  window.usRender = usRender;
+  window.usNew = usNew;
+  window.usSave = usSave;
+  window.usDel = usDel;
+}
+</script>

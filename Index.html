@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b57d0" id="themeColorMeta">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" id="appleStatusMeta">
+  <meta name="apple-mobile-web-app-title" content="EMS">
+  <link rel="manifest" href="?manifest=1">
+  <link rel="apple-touch-icon" href="?icon=192">
+  <link rel="icon" type="image/png" href="?icon=192">
+  <title>EMS</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --primary: #0b57d0; --primary-hover: #0a4bb8; --primary-active: #093e9a;
+      --primary-light: #e8f0fe; --primary-soft: #d3e3fd; --primary-text: #ffffff;
+      --success: #1e8e3e; --success-bg: #e6f4ea; --success-border: #ceead6;
+      --warning: #b06000; --warning-bg: #fef7e0; --warning-border: #feefc3;
+      --danger: #c5221f; --danger-hover: #a91b18; --danger-bg: #fce8e6; --danger-border: #fad2cf;
+      --info: #0b57d0; --info-bg: #e8f0fe;
+      --bg: #f6f8fb; --surface: #ffffff; --surface-2: #f1f3f6; --surface-3: #e8eaef;
+      --surface-hover: #f8f9fc; --overlay: rgba(0, 0, 0, 0.5);
+      --text: #1f1f1f; --text-secondary: #5f6368; --text-tertiary: #80868b; --text-inverse: #ffffff;
+      --border: #dadce0; --border-soft: #e8eaed; --border-strong: #bdc1c6;
+      --shadow-xs: 0 1px 2px rgba(60, 64, 67, .06);
+      --shadow-sm: 0 1px 3px rgba(60, 64, 67, .08), 0 1px 2px rgba(60, 64, 67, .04);
+      --shadow: 0 2px 6px rgba(60, 64, 67, .1), 0 1px 2px rgba(60, 64, 67, .06);
+      --shadow-md: 0 4px 12px rgba(60, 64, 67, .12), 0 2px 4px rgba(60, 64, 67, .08);
+      --shadow-lg: 0 8px 24px rgba(60, 64, 67, .16), 0 4px 8px rgba(60, 64, 67, .08);
+      --shadow-xl: 0 16px 48px rgba(60, 64, 67, .2), 0 8px 16px rgba(60, 64, 67, .1);
+      --r-xs: 4px; --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 24px; --r-full: 999px;
+      --sidebar-w: 260px; --mobile-nav-h: 62px;
+      --t-fast: 120ms ease; --t-base: 200ms cubic-bezier(.2, .8, .2, 1); --t-slow: 320ms cubic-bezier(.2, .8, .2, 1);
+    }
+
+    [data-theme="dark"] {
+      --primary: #8ab4f8; --primary-hover: #aecbfa; --primary-active: #c2d9fd;
+      --primary-light: #1a2c48; --primary-soft: #234169; --primary-text: #0a1c33;
+      --success: #81c995; --success-bg: #1e2f24; --success-border: #2c4634;
+      --warning: #fdd663; --warning-bg: #3a2f16; --warning-border: #534524;
+      --danger: #f28b82; --danger-hover: #f6a9a2; --danger-bg: #3a1f1e; --danger-border: #5c2f2d;
+      --info: #8ab4f8; --info-bg: #1a2c48;
+      --bg: #0e1116; --surface: #161a20; --surface-2: #1f242c; --surface-3: #2a3039;
+      --surface-hover: #1c222a; --overlay: rgba(0, 0, 0, 0.7);
+      --text: #e6e9ee; --text-secondary: #9aa4b2; --text-tertiary: #6e7a8a; --text-inverse: #0e1116;
+      --border: #2a3039; --border-soft: #222831; --border-strong: #3a424e;
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, .5);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, .55), 0 1px 2px rgba(0, 0, 0, .35);
+      --shadow: 0 2px 6px rgba(0, 0, 0, .55), 0 1px 2px rgba(0, 0, 0, .35);
+      --shadow-md: 0 4px 12px rgba(0, 0, 0, .6), 0 2px 4px rgba(0, 0, 0, .4);
+      --shadow-lg: 0 8px 24px rgba(0, 0, 0, .65), 0 4px 8px rgba(0, 0, 0, .45);
+      --shadow-xl: 0 16px 48px rgba(0, 0, 0, .7), 0 8px 16px rgba(0, 0, 0, .5);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    
+    html, body { 
+      margin: 0; padding: 0; 
+      height: 100vh; height: 100dvh; 
+      max-width: 100vw; 
+      overflow: hidden; 
+      transition: background-color var(--t-base), color var(--t-base); 
+    }
+    body { 
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+      background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.55; 
+      -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
+      text-rendering: optimizeLegibility; position: relative; 
+    }
+
+    *, *::before, *::after { transition-property: background-color, border-color, color, fill, stroke; transition-duration: 200ms; transition-timing-function: cubic-bezier(.2, .8, .2, 1); }
+    button, a, input, select, textarea { transition-property: background-color, border-color, color, box-shadow, transform; }
+
+    @keyframes btn-spin { to { transform: rotate(360deg); } }
+    .btn-loading { position: relative !important; color: transparent !important; pointer-events: none !important; }
+    .btn-loading::after { content: ''; position: absolute; top: 50%; left: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid rgba(255, 255, 255, 0.3); border-top-color: currentColor; border-radius: 50%; animation: btn-spin 0.6s linear infinite; z-index: 10; }
+    button.gray.btn-loading::after { border-color: rgba(0, 0, 0, 0.1); border-top-color: var(--text); }
+    button.green.btn-loading::after { border-color: rgba(255, 255, 255, 0.3); border-top-color: #fff; }
+
+    .app { display: grid; grid-template-columns: var(--sidebar-w) 1fr; height: 100vh; height: 100dvh; overflow: hidden; }
+    
+    /* --- SIDEBAR --- */
+    .sidebar { background: var(--surface); border-right: 1px solid var(--border-soft); display: flex; flex-direction: column; padding: 24px 16px; position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+    .sidebar::-webkit-scrollbar { width: 6px; }
+    .sidebar::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: var(--r-full); }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 24px; font-weight: 700; font-size: 20px; color: var(--text); letter-spacing: -0.02em; }
+    .brand-logo { width: 40px; height: 40px; background: linear-gradient(135deg, var(--primary), var(--primary-active)); color: var(--primary-text); border-radius: var(--r-md); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; letter-spacing: 0.02em; box-shadow: var(--shadow-sm); }
+    
+    .nav-section { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-tertiary); padding: 20px 8px 8px; margin-top: 8px; }
+    .nav-link { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-sm); color: var(--text-secondary); text-decoration: none; font-size: 14px; font-weight: 500; cursor: pointer; transition: all var(--t-fast); margin-bottom: 4px; position: relative; }
+    .nav-link:hover { background: var(--surface-hover); color: var(--text); }
+    .nav-link.active { background: var(--primary-light); color: var(--primary); font-weight: 600; box-shadow: var(--shadow-xs); }
+    .nav-link.active .icon { color: var(--primary); }
+    .nav-link .icon { display: flex; align-items: center; justify-content: center; color: var(--text-tertiary); transition: color 0.2s; }
+    .nav-link:hover .icon { color: var(--text); }
+    
+    .sidebar-footer { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border-soft); }
+    .user-card { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: var(--r-md); background: var(--surface-2); cursor: pointer; transition: background-color var(--t-fast); }
+    .user-card:hover { background: var(--surface-3); }
+    .user-avatar { width: 36px; height: 36px; background: linear-gradient(135deg, var(--primary), var(--primary-active)); color: var(--primary-text); border-radius: var(--r-full); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; flex-shrink: 0; letter-spacing: 0.02em; box-shadow: var(--shadow-xs); }
+    .user-info { overflow: hidden; flex: 1; }
+    .user-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+    .user-role { font-size: 11px; color: var(--text-tertiary); text-transform: capitalize; margin-top: 1px; }
+    
+    .main { padding: 28px 36px 60px; max-width: 1440px; width: 100%; height: 100vh; height: 100dvh; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+    /* Constrain everything inside .main so charts/cards can't overflow horizontally */
+    .main, .main * { min-width: 0; }
+    .main > *, .main > * > * { max-width: 100%; }
+
+    .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; gap: 16px; flex-wrap: wrap; }
+    .page-title { font-size: 26px; font-weight: 700; margin: 0; letter-spacing: -0.025em; color: var(--text); }
+    .page-subtitle { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+    .card { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--r-md); padding: 22px; margin-bottom: 16px; box-shadow: var(--shadow-xs); max-width: 100%; overflow: hidden; overflow-wrap: break-word; }
+    .card h2 { font-size: 16px; font-weight: 600; margin: 0 0 18px; letter-spacing: -0.01em; color: var(--text); }
+    input, select, textarea { width: 100%; padding: 10px 14px; font-size: 14px; font-family: inherit; background: var(--surface); color: var(--text); border: 1.5px solid var(--border); border-radius: var(--r-sm); margin: 4px 0; transition: border-color var(--t-fast), box-shadow var(--t-fast), background-color var(--t-fast); -webkit-appearance: none; appearance: none; min-height: 42px; }
+    input:hover, select:hover, textarea:hover { border-color: var(--border-strong); }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+    input::placeholder, textarea::placeholder { color: var(--text-tertiary); }
+    input:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: not-allowed; }
+    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235f6368' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+    [data-theme="dark"] select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa4b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); }
+    textarea { min-height: 90px; resize: vertical; line-height: 1.5; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-top: 12px; letter-spacing: 0.01em; }
+    button { cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 600; padding: 10px 18px; min-height: 42px; border: 1.5px solid transparent; border-radius: var(--r-sm); background: var(--primary); color: var(--primary-text); transition: background-color var(--t-fast), transform var(--t-fast), box-shadow var(--t-fast); margin: 4px 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; letter-spacing: 0.005em; user-select: none; }
+    button:hover { background: var(--primary-hover); box-shadow: var(--shadow-xs); }
+    button:active { transform: translateY(1px) scale(0.99); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+    button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--primary-light); }
+    button.gray { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+    button.gray:hover { background: var(--surface-3); }
+    button.danger { background: var(--danger); color: #fff; }
+    button.danger:hover { background: var(--danger-hover); }
+    button.green { background: var(--success); color: #fff; }
+    button.green:hover { filter: brightness(1.05); box-shadow: var(--shadow-xs); }
+    button.ghost { background: transparent; color: var(--text-secondary); border-color: var(--border); }
+    button.ghost:hover { background: var(--surface-2); color: var(--text); }
+    button.small { padding: 6px 12px; min-height: 32px; font-size: 12.5px; border-radius: var(--r-xs); }
+    .table-wrap { overflow-x: auto; border-radius: var(--r-md); border: 1px solid var(--border-soft); background: var(--surface); -webkit-overflow-scrolling: touch; max-width: 100%; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+    th { background: var(--surface-2); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--surface-hover); }
+    .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--r-full); font-size: 11px; font-weight: 600; letter-spacing: 0.02em; line-height: 1.6; border: 1px solid transparent; white-space: nowrap; }
+    .badge.Pending { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+    .badge.Approved { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+    .badge.Rejected { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
+    .badge.Active { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+    .badge.Paid { background: var(--primary-light); color: var(--primary); border-color: var(--primary-soft); }
+    .badge.Inactive { background: var(--surface-2); color: var(--text-secondary); border-color: var(--border); }
+    .badge.Draft { background: var(--surface-2); color: var(--text-secondary); border-color: var(--border); }
+    .badge.HalfDayLate { background: #fff3e0; color: #e67700; border-color: #ffd699; }
+    .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+    .toolbar input { flex: 1; min-width: 200px; margin: 0; }
+    .toolbar button { margin: 0; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .stat { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--r-md); padding: 18px; box-shadow: var(--shadow-xs); transition: box-shadow var(--t-base), transform var(--t-base), border-color var(--t-base); }
+    .stat:hover { box-shadow: var(--shadow); transform: translateY(-2px); border-color: var(--border); }
+    .stat .num { font-size: 28px; font-weight: 700; color: var(--text); letter-spacing: -0.025em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .stat .lbl { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 8px; font-weight: 600; }
+    
+    .modal { position: fixed; inset: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; z-index: 99999; padding: 16px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+    .modal.hidden { display: none; }
+    .modal-box { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--r-lg); padding: 26px; width: 500px; max-width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-xl); animation: modalIn var(--t-slow); }
+    @keyframes modalIn { from { opacity: 0; transform: scale(.94) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .modal-box h3 { margin: 0 0 6px; font-size: 19px; font-weight: 700; letter-spacing: -0.015em; color: var(--text); }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border-soft); }
+    .row { display: flex; gap: 12px; }
+    .row > * { flex: 1; min-width: 0; }
+    .loading { text-align: center; padding: 60px 20px; color: var(--text-tertiary); font-size: 14px; }
+    .loading::before { content: ''; display: block; width: 34px; height: 34px; margin: 0 auto 14px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .denied { background: var(--danger-bg); color: var(--danger); padding: 16px 20px; border-radius: var(--r-md); font-weight: 500; border: 1px solid var(--danger-border); }
+    .empty-state { text-align: center; padding: 48px 20px; color: var(--text-tertiary); }
+    .theme-toggle { position: fixed; bottom: 24px; right: 24px; width: 48px; height: 48px; border-radius: var(--r-full); background: var(--surface); border: 1.5px solid var(--border); color: var(--text); box-shadow: var(--shadow-lg); display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; z-index: 90; padding: 0; min-height: auto; transition: transform var(--t-base), box-shadow var(--t-base), background-color var(--t-base); }
+    .theme-toggle:hover { transform: scale(1.08) rotate(15deg); box-shadow: var(--shadow-xl); background: var(--surface-2); }
+    .theme-toggle:active { transform: scale(0.95); }
+    #toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-120px); background: #1f1f1f; color: #fff; padding: 12px 22px; border-radius: var(--r-sm); box-shadow: var(--shadow-lg); font-size: 14px; font-weight: 500; z-index: 999999; transition: transform var(--t-slow); max-width: 90vw; text-align: center; }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    #toast.success { background: var(--success); color: #fff; }
+    #toast.error { background: var(--danger); color: #fff; }
+    
+    .sync-bar { display: none; padding: 8px 16px; font-size: 12px; font-weight: 600; text-align: center; border-bottom: 1px solid transparent; }
+    .sync-bar.online { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+    .sync-bar.offline { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+    .sync-bar.pending { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); cursor: pointer; }
+    .sync-bar.danger { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
+
+    /* --- MOBILE TOP BAR --- */
+    .mobile-topbar { display: none; background: var(--surface); border-bottom: 1px solid var(--border); position: fixed; top: 0; left: 0; right: 0; z-index: 50; align-items: center; gap: 12px; padding: 12px 16px; padding-top: calc(12px + env(safe-area-inset-top)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    .mobile-topbar h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .mobile-topbar .hamburger { background: transparent; color: var(--text); padding: 6px; min-height: auto; margin: 0; font-size: 22px; width: auto; border: none; border-radius: var(--r-sm); }
+    .mobile-topbar .hamburger:hover { background: var(--surface-2); }
+
+    /* --- MOBILE BOTTOM DOCK --- */
+    .mobile-tabs { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); z-index: 100; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    .mobile-tabs-inner { display: flex; justify-content: space-around; height: var(--mobile-nav-h); padding: 0 4px; }
+    .mobile-tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--text-tertiary); text-decoration: none; font-size: 10.5px; font-weight: 500; cursor: pointer; padding: 6px 4px; transition: color var(--t-fast); min-height: 44px; position: relative; -webkit-tap-highlight-color: transparent; }
+    .mobile-tab svg { transition: transform var(--t-base), color var(--t-base); }
+    .mobile-tab span { line-height: 1.15; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .mobile-tab.active { color: var(--primary); font-weight: 700; }
+    .mobile-tab.active svg { transform: translateY(-2px) scale(1.08); }
+    .mobile-tab.active::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 28px; height: 3px; background: var(--primary); border-radius: 0 0 4px 4px; }
+
+    /* --- MOBILE DRAWER — icon grid --- */
+    .mobile-drawer { position: fixed; inset: 0; background: var(--overlay); z-index: 200; opacity: 0; pointer-events: none; transition: opacity var(--t-base); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+    .mobile-drawer.open { opacity: 1; pointer-events: auto; }
+    .mobile-drawer-panel { position: absolute; bottom: 0; left: 0; right: 0; background: var(--surface); border-radius: var(--r-xl) var(--r-xl) 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform var(--t-slow); max-height: 88vh; overflow-y: auto; box-shadow: var(--shadow-xl); }
+    .mobile-drawer.open .mobile-drawer-panel { transform: translateY(0); }
+    .mobile-drawer-handle { width: 40px; height: 4px; background: var(--border-strong); border-radius: var(--r-full); margin: 0 auto 14px; opacity: 0.5; }
+    .mobile-drawer h3 { margin: 0 0 16px; font-size: 12px; font-weight: 700; text-align: center; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.08em; }
+    .drawer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .drawer-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 14px 6px 12px; color: var(--text); text-decoration: none; border-radius: var(--r-md); font-size: 11px; font-weight: 500; transition: background-color var(--t-fast), transform var(--t-fast); text-align: center; cursor: pointer; }
+    .drawer-item:active { background: var(--surface-2); transform: scale(0.96); }
+    .drawer-item.active { background: var(--primary-light); color: var(--primary); font-weight: 700; }
+    .drawer-item .icon-wrap { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: var(--surface-2); border-radius: var(--r-md); color: var(--text-secondary); transition: background-color var(--t-fast), color var(--t-fast); }
+    .drawer-item.active .icon-wrap { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-xs); }
+    .drawer-item span:last-child { line-height: 1.2; word-break: break-word; hyphens: auto; }
+    .drawer-section-title { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-tertiary); padding: 14px 4px 6px; }
+    .drawer-section-title:first-child { padding-top: 0; }
+
+    .install-banner { display: none; position: fixed; bottom: calc(var(--mobile-nav-h) + 12px + env(safe-area-inset-bottom)); left: 12px; right: 12px; background: var(--primary); color: var(--primary-text); padding: 12px 16px; border-radius: var(--r-md); align-items: center; gap: 12px; z-index: 90; box-shadow: var(--shadow-lg); font-size: 14px; font-weight: 500; }
+    .install-banner.show { display: flex; }
+    .install-banner button { background: rgba(255, 255, 255, .2); color: inherit; padding: 8px 14px; min-height: auto; font-size: 13px; width: auto; border-radius: var(--r-sm); }
+    .install-banner button:hover { background: rgba(255, 255, 255, .3); }
+    .install-banner .close { background: transparent; padding: 6px; border: none; }
+
+    /* =========================================
+       MOBILE OPTIMIZATIONS
+       ========================================= */
+    @media (max-width: 820px) {
+      .app { display: block !important; height: 100dvh; overflow: hidden; }
+      .sidebar { display: none !important; }
+      .mobile-topbar { display: flex !important; }
+      .mobile-tabs { display: block !important; }
+      .theme-toggle { bottom: calc(var(--mobile-nav-h) + env(safe-area-inset-bottom) + 16px); right: 16px; width: 44px; height: 44px; }
+
+      /* CRITICAL: single source of top padding — no double-counting safe-area */
+      .main {
+        height: 100% !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        -webkit-overflow-scrolling: touch !important;
+        overscroll-behavior-y: contain !important;
+        padding: 16px 12px calc(var(--mobile-nav-h) + env(safe-area-inset-bottom) + 20px) 12px !important;
+        margin-top: calc(58px + env(safe-area-inset-top)) !important;
+        max-width: 100% !important;
+      }
+
+      .card { padding: 16px !important; margin-bottom: 14px !important; border-radius: var(--r-md) !important; }
+      .card h2 { font-size: 15px !important; margin-bottom: 14px !important; }
+      .page-header { flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; margin-bottom: 16px !important; }
+      .page-title { font-size: 22px !important; }
+
+      /* STAT GRIDS: force single column so big numbers never overflow */
+      .dash-stats-grid, .stats, .rp-summary-grid, .att-stats, .sl-stats, .ln-stats, .lv-stats, .pr-stats {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+      }
+      .dash-stat-card, .stat, .att-stat-card, .sl-stat-card, .ln-stat-card, .lv-stat-card, .rp-summary-card {
+        min-width: 0 !important;
+        overflow: hidden !important;
+        padding: 14px 16px !important;
+      }
+      .dash-stat-num, .stat .num, .att-stat-val, .sl-stat-val, .ln-stat-val, .lv-stat-val, .rp-summary-val {
+        font-size: 20px !important;
+        word-break: break-all !important;
+        overflow-wrap: anywhere !important;
+        line-height: 1.15 !important;
+      }
+      .dash-stat-lbl, .stat .lbl, .att-stat-lbl, .sl-stat-lbl, .ln-stat-lbl, .lv-stat-lbl, .rp-summary-lbl { font-size: 10px !important; }
+
+      .dash-charts-grid, .att-disc-grid, .pr-dash-grid, .mi-layout { grid-template-columns: 1fr !important; gap: 14px !important; }
+
+      /* Charts must never overflow their parent card */
+      .card canvas { max-width: 100% !important; }
+
+      .mi-punch-widget { padding: 18px !important; flex-direction: column !important; align-items: stretch !important; gap: 14px !important; }
+      .mi-punch-time { font-size: 34px !important; }
+
+      /* Tables */
+      .table-wrap, .mi-table-wrap, .rp-table-wrap, .ln-table-wrap, .sl-table-wrap, .pd-table-wrap, .lv-table-wrap, .us-table-panel, .au-table-panel, .att-disc-table-wrap { 
+        overflow-x: auto !important; -webkit-overflow-scrolling: touch !important; 
+        border: 1px solid var(--border-soft) !important; border-radius: var(--r-md) !important; 
+      }
+      table, .mi-table, .rp-table, .ln-table, .sl-table, .pd-table, .lv-table, .us-table, .au-table { min-width: 600px !important; }
+      th, td { padding: 10px 12px !important; font-size: 12px !important; white-space: nowrap; }
+      .lv-reason, .an-post-body, .fm-post-body { white-space: normal !important; }
+
+      /* Toolbars stack */
+      .toolbar, .rp-filters, .pd-toolbar, .sl-filters, .ln-toolbar, .lv-toolbar, .us-toolbar, .au-toolbar {
+        flex-direction: column !important; align-items: stretch !important; gap: 10px !important; padding: 12px !important;
+      }
+      .toolbar input, .rp-filters input, .rp-filters select, .pd-toolbar input, .sl-filters input, .ln-toolbar input, .lv-toolbar input, .us-toolbar input, .us-toolbar select, .au-toolbar select, .au-toolbar input {
+        width: 100% !important; max-width: 100% !important; margin: 0 !important;
+      }
+      .au-date-group { width: 100%; justify-content: space-between; }
+      .au-actions, .rp-actions { width: 100%; justify-content: stretch !important; flex-direction: column !important; gap: 8px !important; }
+      .au-actions button, .rp-actions button { width: 100% !important; }
+
+      /* Modals */
+      .modal-box { width: 95% !important; padding: 20px !important; margin: 10px !important; max-height: 85vh !important; }
+      .modal-actions { flex-direction: column-reverse !important; gap: 10px !important; }
+      .modal-actions button { width: 100% !important; margin: 0 !important; }
+
+      /* Tabs */
+      .att-tabs, .rp-tabs, .report-tabs { overflow-x: auto !important; white-space: nowrap !important; justify-content: flex-start !important; -webkit-overflow-scrolling: touch !important; padding-bottom: 4px !important; }
+      .att-tab, .rp-tab, .report-tabs button { flex-shrink: 0 !important; }
+
+      /* MyProfile */
+      .mi-profile-card { padding: 20px 16px !important; }
+      .mi-balance-mini { gap: 8px !important; }
+      .mi-bal-box { padding: 10px !important; }
+    }
+
+    /* Guest / denied full-screen */
+    .guest-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; text-align: center; padding: 40px 20px; }
+    .guest-screen h2 { font-size: 22px; margin: 0 0 10px; }
+    .guest-screen p { color: var(--text-secondary); max-width: 420px; margin: 0 0 8px; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <!-- DESKTOP SIDEBAR -->
+  <div class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">3HC</div>
+      <span>Workspace</span>
+    </div>
+
+    <div class="nav-section">Main Menu</div>
+    <a class="nav-link active" data-mod="dashboard" onclick="loadModule('dashboard', this)">
+      <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg></span>
+      Dashboard
+    </a>
+    <a class="nav-link" data-mod="myinfo" onclick="loadModule('myinfo', this)">
+      <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span>
+      My Profile
+    </a>
+
+    <div class="nav-section">People & HR</div>
+    <a class="nav-link" data-mod="employees" onclick="loadModule('employees', this)">
+      <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span>
+      Employees
+    </a>
+    <a class="nav-link" data-mod="attendance" onclick="loadModule('attendance', this)">
+      <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span>
+      Attendance
+    </a>
+    <a class="nav-link" data-mod="leave" onclick="loadModule('leave', this)">
+      <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg></span>
+      Leave
+    </a>
+    <a class="nav-link" data-mod="payroll" onclick="loadModule('payroll', this)">
+      <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></span>
+      Payroll
+    </a>
+    <a class="nav-link" data-mod="loans" onclick="loadModule('loans', this)">
+      <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg></span>
+      Loans
+    </a>
+
+    <div class="nav-section">Operations</div>
+    <a class="nav-link" data-mod="products" onclick="loadModule('products', this)">
+      <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg></span>
+      Products
+    </a>
+    <a class="nav-link" data-mod="sales" onclick="loadModule('sales', this)">
+      <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg></span>
+      Sales
+    </a>
+    <a class="nav-link" data-mod="expenses" onclick="loadModule('expenses', this)">
+      <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></span>
+      Expenses
+    </a>
+
+    <div class="nav-section">Community</div>
+    <a class="nav-link" data-mod="announce" onclick="loadModule('announce', this)">
+      <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><line x1="9" y1="10" x2="15" y2="10"></line><line x1="9" y1="14" x2="15" y2="14"></line></svg></span>
+      Announcements
+    </a>
+    <a class="nav-link" data-mod="forum" onclick="loadModule('forum', this)">
+      <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg></span>
+      Forum
+    </a>
+
+    <div class="nav-section">System</div>
+    <a class="nav-link" data-mod="reports" onclick="loadModule('reports', this)">
+      <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></span>
+      Reports
+    </a>
+    <a class="nav-link" data-mod="users" onclick="loadModule('users', this)">
+      <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg></span>
+      Users
+    </a>
+    <a class="nav-link" data-mod="audit" onclick="loadModule('audit', this)">
+      <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg></span>
+      Audit Log
+    </a>
+
+    <div class="sidebar-footer">
+      <div class="user-card" onclick="openSettingsSafely()">
+        <div class="user-avatar" id="sideUserAvatar">U</div>
+        <div class="user-info">
+          <div class="user-name" id="sideUserName">Loading...</div>
+          <div class="user-role" id="sideUserRole">...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBILE HEADER -->
+  <div class="mobile-topbar">
+    <button class="hamburger" onclick="openDrawer()" aria-label="Open menu">☰</button>
+    <h1>Workspace</h1>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main" id="mainScroll">
+    <div class="sync-bar" id="syncBar"></div>
+    <div id="moduleContent"></div>
+  </div>
+
+</div>
+
+<!-- MOBILE DRAWER -->
+<div class="mobile-drawer" id="mobileDrawer" onclick="if(event.target===this) closeDrawer()">
+  <div class="mobile-drawer-panel" id="mobileDrawerPanel">
+    <div class="mobile-drawer-handle"></div>
+    <h3>All Modules</h3>
+    <div id="drawerContent"></div>
+  </div>
+</div>
+
+<!-- MOBILE BOTTOM DOCK -->
+<div class="mobile-tabs" id="mobileTabs">
+  <div class="mobile-tabs-inner" id="mobileTabsInner">
+    <!-- Built by JS from ctx.permissions -->
+  </div>
+</div>
+
+<!-- Toast & Theme Toggle -->
+<div id="toast"></div>
+<button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button>
+
+<script>
+  let CTX = null;
+  let currentModule = 'dashboard';
+  let cleanupFn = null;
+  let MORE_ACTIVE = false;
+
+  // ---- Module registry: icons + labels ----
+  const MODULE_META = {
+    dashboard:  { label: 'Dashboard',     section: 'Main Menu',   icon: '<rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect>' },
+    myinfo:     { label: 'My Profile',    section: 'Main Menu',   icon: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>' },
+    employees:  { label: 'Employees',     section: 'People & HR', icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>' },
+    attendance: { label: 'Attendance',    section: 'People & HR', icon: '<circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>' },
+    leave:      { label: 'Leave',         section: 'People & HR', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline>' },
+    payroll:    { label: 'Payroll',       section: 'People & HR', icon: '<line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>' },
+    loans:      { label: 'Loans',         section: 'People & HR', icon: '<rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line>' },
+    products:   { label: 'Products',      section: 'Operations',  icon: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line>' },
+    sales:      { label: 'Sales',         section: 'Operations',  icon: '<circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>' },
+    expenses:   { label: 'Expenses',      section: 'Operations',  icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline>' },
+    announce:   { label: 'Announcements', section: 'Community',   icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>' },
+    forum:      { label: 'Forum',         section: 'Community',   icon: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>' },
+    reports:    { label: 'Reports',       section: 'System',      icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline>' },
+    users:      { label: 'Users',         section: 'System',      icon: '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>' },
+    audit:      { label: 'Audit Log',     section: 'System',      icon: '<line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line>' }
+  };
+
+  // ---- Dock priority: first 4 available = dock tabs, rest = drawer ----
+  // Ordered so the most-used module per role lands on the dock.
+  const DOCK_PRIORITY = ['dashboard', 'myinfo', 'attendance', 'leave', 'sales', 'payroll', 'loans', 'products', 'expenses', 'employees', 'reports', 'announce', 'forum', 'users', 'audit'];
+
+  // ---- Utils ----
+  function showToast(msg, type = 'default') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show ' + type;
+    setTimeout(() => { t.className = type; }, 3000);
+  }
+
+  function toggleTheme() {
+    const html = document.documentElement;
+    const current = html.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+    document.querySelector('.theme-toggle').textContent = next === 'dark' ? '☀️' : '🌙';
+    document.getElementById('themeColorMeta').setAttribute('content', next === 'dark' ? '#0e1116' : '#0b57d0');
+    document.getElementById('appleStatusMeta').setAttribute('content', next === 'dark' ? 'black-translucent' : 'default');
+  }
+
+  function openDrawer() {
+    document.getElementById('mobileDrawer').classList.add('open');
+    // Keep More highlighted while drawer is open
+    document.querySelectorAll('.mobile-tab').forEach(t => t.classList.remove('active'));
+    const moreTab = document.querySelector('.mobile-tab[data-more]');
+    if (moreTab) moreTab.classList.add('active');
+  }
+  function closeDrawer() {
+    document.getElementById('mobileDrawer').classList.remove('open');
+    // Restore active state based on current module
+    syncActiveTabs();
+  }
+
+  // ---- Icon SVG helper ----
+  function svgIcon(pathData, size = 20) {
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + pathData + '</svg>';
+  }
+
+  // ---- Build the mobile dock based on permissions ----
+  function buildDock(permissions) {
+    const available = DOCK_PRIORITY.filter(m => permissions.includes(m));
+    const dockModules = available.slice(0, 4);
+    const inner = document.getElementById('mobileTabsInner');
+    inner.innerHTML = '';
+
+    dockModules.forEach(mod => {
+      const meta = MODULE_META[mod];
+      const a = document.createElement('a');
+      a.className = 'mobile-tab';
+      a.setAttribute('data-mod', mod);
+      a.setAttribute('role', 'button');
+      a.setAttribute('aria-label', meta.label);
+      a.innerHTML = svgIcon(meta.icon, 22) + '<span>' + meta.label + '</span>';
+      a.onclick = function() { loadModule(mod, this); };
+      inner.appendChild(a);
+    });
+
+    // Always append "More"
+    const more = document.createElement('a');
+    more.className = 'mobile-tab';
+    more.setAttribute('data-more', '1');
+    more.setAttribute('role', 'button');
+    more.setAttribute('aria-label', 'More modules');
+    more.innerHTML = svgIcon('<line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line>', 22) + '<span>More</span>';
+    more.onclick = function() { openDrawer(); };
+    inner.appendChild(more);
+
+    // Store dock module ids globally for active-state logic
+    window.__dockMods = dockModules;
+  }
+
+  // ---- Build the drawer (grid) based on permissions ----
+  function buildDrawer(permissions) {
+    const container = document.getElementById('drawerContent');
+    container.innerHTML = '';
+
+    const bySection = {};
+    DOCK_PRIORITY.forEach(mod => {
+      if (!permissions.includes(mod)) return;
+      const meta = MODULE_META[mod];
+      if (!bySection[meta.section]) bySection[meta.section] = [];
+      bySection[meta.section].push(mod);
+    });
+
+    Object.keys(bySection).forEach(section => {
+      const title = document.createElement('div');
+      title.className = 'drawer-section-title';
+      title.textContent = section;
+      container.appendChild(title);
+
+      const grid = document.createElement('div');
+      grid.className = 'drawer-grid';
+      bySection[section].forEach(mod => {
+        const meta = MODULE_META[mod];
+        const item = document.createElement('a');
+        item.className = 'drawer-item';
+        item.setAttribute('data-mod', mod);
+        item.setAttribute('role', 'button');
+        item.innerHTML = '<div class="icon-wrap">' + svgIcon(meta.icon, 20) + '</div><span>' + meta.label + '</span>';
+        item.onclick = function() {
+          closeDrawer();
+          loadModule(mod);
+        };
+        grid.appendChild(item);
+      });
+      container.appendChild(grid);
+    });
+  }
+
+  // ---- Apply permissions to sidebar (hide links + orphan section headers) ----
+  function filterSidebar(permissions) {
+    document.querySelectorAll('.sidebar .nav-link').forEach(link => {
+      const mod = link.getAttribute('data-mod');
+      link.style.display = (mod && !permissions.includes(mod)) ? 'none' : '';
+    });
+    // Hide section headers whose following .nav-link siblings are all hidden
+    document.querySelectorAll('.sidebar .nav-section').forEach(section => {
+      let anyVisible = false;
+      let n = section.nextElementSibling;
+      while (n && !n.classList.contains('nav-section')) {
+        if (n.classList.contains('nav-link') && n.style.display !== 'none') {
+          anyVisible = true;
+          break;
+        }
+        n = n.nextElementSibling;
+      }
+      section.style.display = anyVisible ? '' : 'none';
+    });
+  }
+
+  // ---- Active state sync across desktop nav / dock / drawer ----
+  function syncActiveTabs() {
+    document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.mobile-tab').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.drawer-item').forEach(n => n.classList.remove('active'));
+
+    const navEl = document.querySelector('.nav-link[data-mod="' + currentModule + '"]');
+    if (navEl) navEl.classList.add('active');
+
+    const dockMods = window.__dockMods || [];
+    const mobEl = document.querySelector('.mobile-tab[data-mod="' + currentModule + '"]');
+    if (mobEl) {
+      mobEl.classList.add('active');
+      MORE_ACTIVE = false;
+    } else if (dockMods.length) {
+      // Current module not in dock → highlight "More"
+      const moreTab = document.querySelector('.mobile-tab[data-more]');
+      if (moreTab) moreTab.classList.add('active');
+      MORE_ACTIVE = true;
+    }
+
+    const drawerEl = document.querySelector('.drawer-item[data-mod="' + currentModule + '"]');
+    if (drawerEl) drawerEl.classList.add('active');
+  }
+
+  // ---- Module loader ----
+  function loadModule(id, el) {
+    // Run any pending cleanup
+    if (cleanupFn) { try { cleanupFn(); } catch (e) { console.error('Cleanup error:', e); } cleanupFn = null; }
+
+    currentModule = id;
+    syncActiveTabs();
+
+    const container = document.getElementById('moduleContent');
+    container.innerHTML = '<div class="loading">Loading module...</div>';
+
+    // Scroll main to top
+    const main = document.getElementById('mainScroll');
+    if (main) main.scrollTop = 0;
+
+    // Mark seen for badges
+    try { google.script.run.markModuleSeen(id); } catch (e) {}
+
+    google.script.run
+      .withSuccessHandler(html => {
+        container.innerHTML = html;
+
+        // Re-execute inline scripts (Apps Script strips them otherwise)
+        const scripts = container.querySelectorAll('script');
+        scripts.forEach(oldScript => {
+          const newScript = document.createElement('script');
+          Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+          newScript.appendChild(document.createTextNode(oldScript.innerHTML));
+          oldScript.parentNode.replaceChild(newScript, oldScript);
+        });
+
+        // Drain the ENTIRE cleanup queue (not just the last one)
+        if (window.__moduleCleanups && window.__moduleCleanups.length) {
+          const fns = window.__moduleCleanups.splice(0);
+          cleanupFn = function() {
+            fns.forEach(fn => { try { fn(); } catch (e) { console.error('Module cleanup failed:', e); } });
+          };
+        }
+      })
+      .withFailureHandler(err => {
+        container.innerHTML = '<div class="card denied"><h2>Error</h2><p>' + (err.message || 'Failed to load module') + '</p></div>';
+      })
+      .getModuleHtml(id);
+  }
+
+  // ---- Settings modal fallback (before MyInfoUI is loaded) ----
+  function openSettingsSafely() {
+    if (typeof window.openSettingsModal === 'function') {
+      window.openSettingsModal();
+    } else {
+      // Not loaded yet — route to My Profile
+      loadModule('myinfo');
+    }
+  }
+
+  // ---- Initialization ----
+  function initApp() {
+    // Theme
+    let savedTheme = 'light';
+    try { savedTheme = localStorage.getItem('theme') || 'light'; } catch (e) {}
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.querySelector('.theme-toggle').textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+    document.getElementById('themeColorMeta').setAttribute('content', savedTheme === 'dark' ? '#0e1116' : '#0b57d0');
+
+    google.script.run.withSuccessHandler(ctx => {
+      CTX = ctx;
+      window.__ctx = ctx;
+
+      const initials = (ctx.name || 'U').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+      document.getElementById('sideUserAvatar').textContent = initials || 'U';
+      document.getElementById('sideUserName').textContent = ctx.name || 'User';
+      document.getElementById('sideUserRole').textContent = ctx.role || 'guest';
+
+      const perms = ctx.permissions || [];
+
+      // Guest — nothing
+      if (perms.length === 0) {
+        filterSidebar([]);
+        buildDock([]);
+        buildDrawer([]);
+        document.getElementById('moduleContent').innerHTML =
+          '<div class="guest-screen">' +
+            '<h2>Access Pending</h2>' +
+            '<p>Your account has no assigned role yet. Please contact an administrator to be granted access.</p>' +
+            '<p style="color:var(--text-tertiary);font-size:12px;margin-top:16px">Signed in as: ' + (ctx.email || 'unknown') + '</p>' +
+          '</div>';
+        return;
+      }
+
+      filterSidebar(perms);
+      buildDock(perms);
+      buildDrawer(perms);
+
+      // Choose default module: dashboard if allowed, else first permission
+      const defaultMod = perms.includes('dashboard') ? 'dashboard' : perms[0];
+      loadModule(defaultMod);
+
+    }).withFailureHandler(err => {
+      document.getElementById('moduleContent').innerHTML =
+        '<div class="card denied"><h2>Session Error</h2><p>' + (err.message || 'Could not load your session.') + '</p></div>';
+    }).getMyContext();
+  }
+
+  // Start when DOM is ready
+  document.addEventListener('DOMContentLoaded', initApp);
+
+  // Expose to global for inline handlers
+  window.loadModule = loadModule;
+  window.toggleTheme = toggleTheme;
+  window.showToast = showToast;
+  window.openDrawer = openDrawer;
+  window.closeDrawer = closeDrawer;
+  window.openSettingsSafely = openSettingsSafely;
+</script>
+
+</body>
+</html>

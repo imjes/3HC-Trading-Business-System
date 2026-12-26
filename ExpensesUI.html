@@ -1,0 +1,1026 @@
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  /* ---------- COMPACT PAGE LAYOUT ---------- */
+  .ex-card { padding: 18px 20px !important; }
+  .ex-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:12px; flex-wrap:wrap; }
+  .ex-title { margin:0; font-size:20px; font-weight:800; letter-spacing:-0.02em; color:var(--text); }
+  .ex-subtitle { margin:2px 0 0 0; font-size:12px; color:var(--text-secondary); }
+
+  .ex-dash-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .ex-dept-tabs {
+    display:inline-flex; background:var(--surface-2); border:1px solid var(--border-soft);
+    padding:3px; border-radius:var(--r-sm); gap:2px;
+  }
+  .ex-dept-tab {
+    border:none; background:transparent; color:var(--text-secondary);
+    padding:6px 12px; border-radius:calc(var(--r-sm) - 1px); font-size:12px; font-weight:600;
+    cursor:pointer; transition:all 0.15s;
+  }
+  .ex-dept-tab:hover { color:var(--text); }
+  .ex-dept-tab.active { background:var(--surface); color:var(--primary); box-shadow:var(--shadow-sm); font-weight:700; }
+
+  /* ---------- COMPACT KPI CARDS ---------- */
+  .ex-kpi-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:12px; }
+  @media (max-width:900px){ .ex-kpi-grid{ grid-template-columns:repeat(2, 1fr); } }
+  @media (max-width:480px){ .ex-kpi-grid{ grid-template-columns:1fr; } }
+  .ex-kpi-card {
+    background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--r-sm);
+    padding:10px 14px; box-shadow:var(--shadow-sm); display:flex; flex-direction:column; gap:2px;
+  }
+  .ex-kpi-lbl { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary); }
+  .ex-kpi-val { font-size:18px; font-weight:800; color:var(--text); line-height:1.15; }
+  .ex-kpi-val.fund { color:var(--primary); }
+  .ex-kpi-val.danger { color:var(--danger); }
+  .ex-kpi-val.success { color:var(--success); }
+  .ex-kpi-meta { font-size:11px; color:var(--text-tertiary); margin-top:1px; }
+  .ex-kpi-meta b { color:var(--text); font-weight:600; }
+
+  /* ---------- COMPACT CHART & FILTERS ---------- */
+  .ex-chart-panel {
+    background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--r-sm);
+    padding:12px 14px; box-shadow:var(--shadow-sm); margin-bottom:12px;
+  }
+  .ex-chart-panel h3 { margin:0 0 8px 0 !important; font-size:12.5px !important; }
+  .ex-chart-container { position:relative; height:150px; width:100%; }
+  .ex-filters {
+    display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+    background:var(--surface-2); padding:8px 10px; border-radius:var(--r-sm);
+    border:1px solid var(--border-soft); margin-bottom:12px;
+  }
+  .ex-filter-btn {
+    background:var(--surface); border:1px solid var(--border); color:var(--text-secondary);
+    padding:5px 11px; border-radius:var(--r-full); font-size:11.5px; font-weight:600;
+    cursor:pointer; transition:all 0.15s;
+  }
+  .ex-filter-btn:hover { background:var(--surface-hover); }
+  .ex-filter-btn.active { background:var(--primary); color:white; border-color:var(--primary); }
+  .ex-filters input[type="date"] {
+    margin:0; min-height:30px; padding:4px 8px; font-size:12px; border-radius:var(--r-sm);
+    border:1px solid var(--border); background:var(--surface);
+  }
+  .ex-search {
+    flex:1; min-width:140px; margin:0; min-height:30px; padding:4px 12px;
+    border-radius:var(--r-sm); border:1px solid var(--border); font-size:12.5px; background:var(--surface);
+  }
+
+  /* ---------- COMPACT TABLE & PAYROLL-STYLE PAGINATION ---------- */
+  .ex-table-panel {
+    background:var(--surface); border:1px solid var(--border-soft);
+    border-radius:var(--r-sm); box-shadow:var(--shadow-sm); overflow:hidden;
+  }
+  .ex-table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .ex-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  .ex-table th {
+    padding:8px 12px; text-align:left; font-size:10px; font-weight:700;
+    color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.04em;
+    border-bottom:1px solid var(--border-soft); background:var(--surface-2); white-space:nowrap;
+  }
+  .ex-table td { padding:7px 12px; border-bottom:1px solid var(--border-soft); vertical-align:middle; }
+  .ex-table tr:hover td { background:var(--surface-hover); }
+  .ex-table tr:last-child td { border-bottom:none; }
+
+  /* Bottom row & page design matching Payroll */
+  .ex-pagination {
+    display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    padding:8px 12px; background:var(--surface-2); border-top:1px solid var(--border-soft);
+    font-size:12px; color:var(--text-secondary);
+  }
+  .ex-page-controls { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .ex-page-btn {
+    background:var(--surface); border:1px solid var(--border); color:var(--text);
+    padding:4px 9px; border-radius:var(--r-sm); font-size:11.5px; font-weight:600;
+    cursor:pointer; min-width:28px; height:28px; line-height:1;
+  }
+  .ex-page-btn:hover:not(:disabled) { background:var(--surface-hover); }
+  .ex-page-btn.active { background:var(--primary); color:white; border-color:var(--primary); }
+  .ex-page-btn:disabled { opacity:0.45; cursor:not-allowed; }
+  .ex-page-size {
+    margin:0 !important; padding:2px 6px !important; min-height:28px !important; height:28px !important;
+    width:auto !important; font-size:11.5px !important; border-radius:var(--r-sm) !important;
+    border:1px solid var(--border) !important; background:var(--surface) !important;
+    color:var(--text) !important; line-height:1 !important;
+  }
+
+  .ex-date { font-family:ui-monospace, monospace; font-size:11.5px; font-weight:600; color:var(--text-secondary); }
+  .ex-amount { font-weight:800; color:var(--danger); font-size:13px; }
+  .ex-amount.fund { color:var(--success); }
+  .ex-badge {
+    display:inline-flex; align-items:center; padding:2px 8px; border-radius:var(--r-full);
+    font-size:10.5px; font-weight:600; background:var(--surface-2);
+    border:1px solid var(--border-soft); color:var(--text);
+  }
+  .ex-badge.hq { background:var(--primary-light); color:var(--primary); border-color:var(--primary-soft); }
+  .ex-badge.bodega { background:var(--warning-bg); color:var(--warning); border-color:var(--warning-border); }
+  .ex-badge.fund { background:#e6f4ea; color:#137333; border-color:#b7dfc0; }
+
+  /* 3-dot menu */
+  .menu-wrapper { position:relative; display:inline-block; text-align:left; }
+  .menu-btn {
+    background:transparent; border:none; color:var(--text-secondary); font-size:18px;
+    padding:0 6px; cursor:pointer; border-radius:var(--r-sm); line-height:1;
+    height:26px; display:flex; align-items:center; justify-content:center;
+  }
+  .menu-btn:hover { background:var(--border-soft); color:var(--text); }
+  .menu-content {
+    display:none; position:absolute; right:0; top:28px; background:var(--surface);
+    min-width:155px; box-shadow:var(--shadow-lg); border:1px solid var(--border);
+    border-radius:var(--r-sm); z-index:99999; flex-direction:column;
+  }
+  .menu-content.show { display:flex; }
+  .menu-item {
+    display:flex; align-items:center; gap:8px; padding:8px 12px; font-size:12px;
+    color:var(--text); cursor:pointer; border-bottom:1px solid var(--border-soft);
+    text-decoration:none; font-weight:500;
+  }
+  .menu-item:last-child { border-bottom:none; }
+  .menu-item:hover { background:var(--surface-hover); }
+  .menu-item.delete { color:var(--danger); }
+
+  /* ---------- COMPACT DAY REPORT MODAL ---------- */
+  .ex-day-modal-box {
+    max-width:860px; width:95vw; max-height:88vh; display:flex; flex-direction:column;
+    padding:0; overflow:hidden; border-radius:var(--r-md); background:var(--surface); box-shadow:var(--shadow-lg);
+  }
+  .ex-day-head {
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:14px 20px 12px; border-bottom:1px solid var(--border-soft); background:var(--surface); flex-shrink:0;
+  }
+  .ex-day-head h3 { margin:0; font-size:16px; font-weight:800; color:var(--text); }
+  .ex-day-head p { margin:2px 0 0; font-size:12px; color:var(--text-secondary); }
+  .ex-day-close {
+    background:transparent; border:none; font-size:20px; line-height:1;
+    color:var(--text-secondary); cursor:pointer; padding:2px 6px; border-radius:var(--r-sm);
+  }
+  .ex-day-close:hover { background:var(--surface-hover); color:var(--text); }
+  .ex-day-body { padding:14px 20px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:12px; }
+
+  .ex-fund-card { background:var(--surface-2); border:1px solid var(--border-soft); border-radius:var(--r-sm); padding:12px 14px; }
+  .ex-fund-card h4 { margin:0 0 8px 0; font-size:12px; font-weight:700; color:var(--text); }
+  .ex-fund-grid-4 { display:grid; grid-template-columns:150px 1fr 1fr 1fr; gap:10px; align-items:end; }
+  @media (max-width:640px){ .ex-fund-grid-4{ grid-template-columns:1fr 1fr; } }
+  .ex-fund-grid-4 label {
+    font-size:10.5px; font-weight:600; color:var(--text-secondary); margin-top:0;
+    display:flex; flex-direction:column; gap:3px;
+  }
+  .ex-fund-grid-4 input, .ex-fund-grid-4 select {
+    margin:0; min-height:32px; padding:5px 8px; font-size:12.5px; border-radius:var(--r-sm);
+    border:1px solid var(--border); background:var(--surface); color:var(--text); font-weight:600;
+  }
+  .ex-lines-header { display:flex; align-items:center; justify-content:space-between; margin-top:2px; }
+  .ex-lines-header h4 { margin:0; font-size:13px; font-weight:700; color:var(--text); }
+  .ex-add-line-btn {
+    background:var(--surface); border:1px solid var(--primary); color:var(--primary);
+    padding:5px 11px; border-radius:var(--r-sm); font-size:11.5px; font-weight:700; cursor:pointer;
+  }
+  .ex-add-line-btn:hover { background:var(--primary-light); }
+  .ex-lines-wrap { border:1px solid var(--border-soft); border-radius:var(--r-sm); overflow:visible; background:var(--surface); }
+  .ex-lines-table-head {
+    display:grid; grid-template-columns:95px 1fr 1.4fr 1fr 105px 38px; gap:6px; padding:7px 10px;
+    background:var(--surface-2); border-bottom:1px solid var(--border-soft); font-size:10px;
+    font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary);
+    border-radius:var(--r-sm) var(--r-sm) 0 0;
+  }
+  .ex-lines-container {
+    display:flex; flex-direction:column; max-height:200px; overflow-y:auto; padding:6px 10px; gap:6px;
+  }
+  .ex-day-line {
+    display:grid; grid-template-columns:95px 1fr 1.4fr 1fr 105px 38px; gap:6px;
+    align-items:center; padding:2px 0; border-bottom:1px solid var(--border-soft);
+  }
+  .ex-day-line:last-child { border-bottom:none; }
+  .ex-day-line select, .ex-day-line input {
+    margin:0; padding:5px 8px; min-height:31px; font-size:12px; border-radius:var(--r-sm);
+    border:1px solid var(--border); background:var(--surface); color:var(--text); width:100%; box-sizing:border-box;
+  }
+  .ex-day-line .ex-line-menu-btn {
+    background:transparent; border:1px solid transparent; color:var(--text-secondary);
+    font-size:18px; line-height:1; height:31px; width:31px; border-radius:var(--r-sm);
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .ex-day-line .ex-line-menu-btn:hover { background:var(--surface-2); border-color:var(--border-soft); color:var(--text); }
+  .ex-day-foot {
+    padding:10px 20px; border-top:1px solid var(--border-soft); background:var(--surface-2);
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; flex-shrink:0;
+  }
+  .ex-day-totals { display:flex; gap:16px; font-size:12px; color:var(--text-secondary); flex-wrap:wrap; }
+  .ex-day-totals b { color:var(--text); font-weight:800; }
+  .ex-day-actions { display:flex; gap:8px; }
+  .ex-day-actions button { padding:7px 14px; border-radius:var(--r-sm); font-size:12.5px; font-weight:700; cursor:pointer; }
+</style>
+
+<div class="card ex-card">
+  <!-- HEADER -->
+  <div class="ex-header">
+    <div>
+      <h2 class="ex-title">Expenses</h2>
+      <p class="ex-subtitle">Track daily funds, business expenditures, and change.</p>
+    </div>
+    <div>
+      <button onclick="exOpenDayReport()" class="primary" style="padding:9px 18px; font-size:13px; border-radius:var(--r-sm); box-shadow:var(--shadow-sm);">+ End-of-Day Report</button>
+    </div>
+  </div>
+
+  <!-- DEPARTMENT TABS -->
+  <div class="ex-dash-bar">
+    <div class="ex-dept-tabs">
+      <button class="ex-dept-tab active" data-dept="all" onclick="exSetDeptFilter('all')">All Departments</button>
+      <button class="ex-dept-tab" data-dept="HQ" onclick="exSetDeptFilter('HQ')">HQ Only</button>
+      <button class="ex-dept-tab" data-dept="Bodega" onclick="exSetDeptFilter('Bodega')">Bodega Only</button>
+    </div>
+  </div>
+
+  <!-- COMPACT KPI CARDS -->
+  <div class="ex-kpi-grid">
+    <div class="ex-kpi-card">
+      <div class="ex-kpi-lbl">Total Fund</div>
+      <div class="ex-kpi-val fund" id="kpiFund">₱0.00</div>
+      <div class="ex-kpi-meta" id="kpiFundMeta">Bank: None</div>
+    </div>
+    <div class="ex-kpi-card">
+      <div class="ex-kpi-lbl">Total Spent</div>
+      <div class="ex-kpi-val danger" id="kpiSpent">₱0.00</div>
+      <div class="ex-kpi-meta">Entries: <b id="kpiEntries">0</b></div>
+    </div>
+    <div class="ex-kpi-card">
+      <div class="ex-kpi-lbl">Remaining Change</div>
+      <div class="ex-kpi-val success" id="kpiChange">₱0.00</div>
+      <div class="ex-kpi-meta">Fund minus Spent</div>
+    </div>
+    <div class="ex-kpi-card">
+      <div class="ex-kpi-lbl">Reported By</div>
+      <div class="ex-kpi-val" id="kpiReporter" style="font-size:15px; padding-top:2px;">None</div>
+      <div class="ex-kpi-meta">Latest fund entry</div>
+    </div>
+  </div>
+
+  <!-- COMPACT SPENDING CHART -->
+  <div class="ex-chart-panel">
+    <h3 style="font-weight:700; color:var(--text);">Spending Trend (Last 7 Active Days)</h3>
+    <div class="ex-chart-container"><canvas id="exChart"></canvas></div>
+  </div>
+
+  <!-- DATE & SEARCH FILTERS -->
+  <div class="ex-filters">
+    <button class="ex-filter-btn active" data-filter="all" onclick="exSetDateFilter('all')">All Time</button>
+    <button class="ex-filter-btn" data-filter="today" onclick="exSetDateFilter('today')">Today</button>
+    <button class="ex-filter-btn" data-filter="7days" onclick="exSetDateFilter('7days')">Last 7 Days</button>
+    <button class="ex-filter-btn" data-filter="30days" onclick="exSetDateFilter('30days')">Last 30 Days</button>
+    <div style="margin-left:auto; display:flex; gap:6px;">
+      <input type="date" id="exFilterFrom" onchange="exSetDateFilter('custom')">
+      <input type="date" id="exFilterTo" onchange="exSetDateFilter('custom')">
+    </div>
+    <input id="exSearch" class="ex-search" placeholder="Search description, category, paid to..." oninput="exOnSearch()">
+  </div>
+
+  <div id="exLoading" class="loading" style="padding: 24px; font-size:13px;">Loading data…</div>
+
+  <!-- COMPACT TABLE WITH PAYROLL-STYLE PAGINATION -->
+  <div class="ex-table-panel" id="exTableWrap" style="display:none">
+    <div class="ex-table-wrap">
+      <table class="ex-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Amount</th>
+            <th>Paid To</th>
+            <th>Reporter</th>
+            <th style="text-align:right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="exTbody"></tbody>
+      </table>
+    </div>
+    <div class="ex-pagination">
+      <div id="exPageInfo">Showing 0 of 0 records</div>
+      <div class="ex-page-controls">
+        <span>Rows:</span>
+        <select id="exPageSize" class="ex-page-size" onchange="exSetPageSize(this.value)">
+          <option value="10" selected>10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+        </select>
+        <button class="ex-page-btn" id="exPrevBtn" onclick="exPrevPage()">‹ Prev</button>
+        <span id="exPageNums" style="display:flex; gap:3px;"></span>
+        <button class="ex-page-btn" id="exNextBtn" onclick="exNextPage()">Next ›</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SINGLE ROW EDIT MODAL -->
+<div id="exModal" class="modal hidden">
+  <div class="modal-box" style="max-width: 480px; padding: 20px;">
+    <h3 id="exModalTitle" style="margin:0 0 4px;">Edit Record</h3>
+    <p style="font-size:12.5px;color:var(--text-secondary);margin-top:0;margin-bottom:14px;">Update this expense or fund line.</p>
+    <input type="hidden" id="ex_ID">
+    <div class="row">
+      <label>Date <input id="ex_Date" type="date"></label>
+      <label>Expense Type
+        <select id="ex_Type">
+          <option value="HQ">HQ Expense</option>
+          <option value="Bodega">Bodega Expense</option>
+        </select>
+      </label>
+    </div>
+    <div class="row" style="margin-top:10px;">
+      <label>Category
+        <select id="ex_Category">
+          <option>Supplies</option><option>Materials</option><option>Food Expense</option>
+          <option>Fuel Expense</option><option>Parking Fee</option><option>Toll Fee</option>
+          <option>Vehicle Maintenance</option><option>Tip</option><option>Transportation</option>
+          <option>Utilities</option><option>Rent</option><option>Marketing</option>
+          <option>Daily Fund</option><option>Other</option>
+        </select>
+      </label>
+      <label>Amount (₱) <input id="ex_Amount" type="number" step="0.01" placeholder="0.00"></label>
+    </div>
+    <label>Description <input id="ex_Description" placeholder="What was this for?"></label>
+    <label>Paid To <input id="ex_PaidTo" placeholder="Vendor or Person"></label>
+
+    <div style="margin-top:12px; padding:12px; background:var(--surface-2); border-radius:var(--r-sm); border:1px solid var(--border-soft);">
+      <h4 style="margin:0 0 8px 0; font-size:12.5px; color:var(--primary);">Daily Fund Details (Optional)</h4>
+      <div class="row">
+        <label style="margin-top:0;">Fund Amount (₱) <input id="ex_FundAmount" type="number" step="0.01" placeholder="0.00"></label>
+        <label style="margin-top:0;">Bank Transferred <input id="ex_BankTransferred" placeholder="e.g. BPI, BDO"></label>
+      </div>
+      <label>Reporter Name <input id="ex_ReporterName" placeholder="Who reported this?"></label>
+    </div>
+
+    <label style="margin-top:12px;">Notes <input id="ex_Notes" placeholder="Additional details..."></label>
+
+    <div class="modal-actions" style="margin-top:18px;">
+      <button class="gray" onclick="document.getElementById('exModal').classList.add('hidden')">Cancel</button>
+      <button class="primary" id="exSaveBtn" onclick="exSave()">Save Record</button>
+    </div>
+  </div>
+</div>
+
+<!-- COMPACT END-OF-DAY REPORT MODAL -->
+<div id="exDayModal" class="modal hidden">
+  <div class="modal-box ex-day-modal-box">
+    <div class="ex-day-head">
+      <div>
+        <h3 id="exDayTitle">End-of-Day Report</h3>
+        <p>Enter the day's fund and all expense lines in one go.</p>
+      </div>
+      <button class="ex-day-close" onclick="document.getElementById('exDayModal').classList.add('hidden')" title="Close">&times;</button>
+    </div>
+
+    <div class="ex-day-body">
+      <input type="hidden" id="exDay_BatchID">
+
+      <div style="max-width: 210px;">
+        <label style="font-size:10.5px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.04em;">Report Date
+          <input id="exDay_Date" type="date" style="margin-top:3px; min-height:34px; font-weight:600; font-size:12.5px;">
+        </label>
+      </div>
+
+      <div class="ex-fund-card">
+        <h4>Daily Fund / Budget</h4>
+        <div class="ex-fund-grid-4">
+          <label>Department / Type
+            <select id="exDay_FundType" onchange="exDaySwitchFundType(this.value)">
+              <option value="HQ">HQ Fund</option>
+              <option value="Bodega">Bodega Fund</option>
+            </select>
+          </label>
+          <label>Fund Amount (₱)
+            <input id="exDay_FundAmount" type="number" step="0.01" placeholder="0.00">
+          </label>
+          <label>Bank Transferred
+            <input id="exDay_Bank" placeholder="BPI, BDO, UB...">
+          </label>
+          <label>Reporter Name
+            <input id="exDay_Reporter" placeholder="Name">
+          </label>
+        </div>
+      </div>
+
+      <div class="ex-lines-header">
+        <h4>Expense Lines</h4>
+        <button type="button" onclick="exDayAddLine()" class="ex-add-line-btn">+ Add Expense Line</button>
+      </div>
+
+      <div class="ex-lines-wrap">
+        <div class="ex-lines-table-head">
+          <div>Type</div>
+          <div>Category</div>
+          <div>Description</div>
+          <div>Paid To</div>
+          <div>Amount (₱)</div>
+          <div></div>
+        </div>
+        <div class="ex-lines-container" id="exDayLines"></div>
+      </div>
+    </div>
+
+    <div class="ex-day-foot">
+      <div class="ex-day-totals">
+        <span>Total Fund: <b id="exDayTotFund">₱0.00</b></span>
+        <span>Total Spent: <b id="exDayTotSpent">₱0.00</b></span>
+        <span>Change: <b id="exDayTotChange">₱0.00</b></span>
+      </div>
+      <div class="ex-day-actions">
+        <button class="gray" onclick="document.getElementById('exDayModal').classList.add('hidden')">Cancel</button>
+        <button class="primary" id="exDaySaveBtn" onclick="exDaySave()">Save Day Report</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+  let exData = [];
+  let currentDeptFilter = 'all';
+  let currentDateFilter = 'all', customFromDate = '', customToDate = '';
+  let currentPage = 1, pageSize = 10;
+  let exChartInstance = null;
+
+  const CATEGORIES = ['Supplies','Materials','Food Expense','Fuel Expense','Parking Fee','Toll Fee',
+    'Vehicle Maintenance','Tip','Transportation','Utilities','Rent','Marketing','Daily Fund','Other'];
+
+  const fmtMoney = (v) => '₱' + Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const getTodayStr = () => new Date().toISOString().slice(0,10);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const kindOf = (e) => e.Kind || ((Number(e.FundAmount) > 0 && Number(e.Amount || 0) === 0) ? 'Fund' : 'Expense');
+
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.menu-wrapper') && !e.target.closest('.ex-line-menu-wrap')) {
+      document.querySelectorAll('.menu-content').forEach(m => m.classList.remove('show'));
+    }
+  });
+
+  function toggleMenu(e, id) {
+    e.stopPropagation();
+    document.querySelectorAll('.menu-content').forEach(m => {
+      if (m.id !== 'menu_' + id) m.classList.remove('show');
+    });
+    document.getElementById('menu_' + id).classList.toggle('show');
+  }
+
+  function toggleLineMenu(e, idx) {
+    e.stopPropagation();
+    const menuId = 'exLineMenu_' + idx;
+    document.querySelectorAll('.menu-content').forEach(m => {
+      if (m.id !== menuId) m.classList.remove('show');
+    });
+    const el = document.getElementById(menuId);
+    if (el) el.classList.toggle('show');
+  }
+
+  /* ---------- FILTERS ---------- */
+  function exSetDeptFilter(dept) {
+    currentDeptFilter = dept;
+    document.querySelectorAll('.ex-dept-tab').forEach(btn =>
+      btn.classList.toggle('active', btn.getAttribute('data-dept') === dept));
+    currentPage = 1;
+    exRender();
+  }
+
+  function exSetDateFilter(filterType) {
+    currentDateFilter = filterType;
+    document.querySelectorAll('.ex-filter-btn').forEach(btn =>
+      btn.classList.toggle('active', btn.getAttribute('data-filter') === filterType));
+
+    if (filterType === 'custom') {
+      customFromDate = document.getElementById('exFilterFrom').value;
+      customToDate = document.getElementById('exFilterTo').value;
+    } else {
+      document.getElementById('exFilterFrom').value = '';
+      document.getElementById('exFilterTo').value = '';
+      customFromDate = ''; customToDate = '';
+    }
+    currentPage = 1;
+    exRender();
+  }
+
+  function exOnSearch() { currentPage = 1; exRender(); }
+
+  function getFilterRange() {
+    const todayStr = getTodayStr();
+    if (currentDateFilter === 'today') return { from: todayStr, to: todayStr };
+    if (currentDateFilter === '7days') {
+      const d = new Date(); d.setDate(d.getDate() - 6);
+      return { from: d.toISOString().slice(0,10), to: todayStr };
+    }
+    if (currentDateFilter === '30days') {
+      const d = new Date(); d.setDate(d.getDate() - 29);
+      return { from: d.toISOString().slice(0,10), to: todayStr };
+    }
+    if (currentDateFilter === 'custom') {
+      return {
+        from: customFromDate || '0000-01-01',
+        to: customToDate || '9999-12-31'
+      };
+    }
+    return { from: '0000-01-01', to: '9999-12-31' };
+  }
+
+  function getFilteredData() {
+    const { from, to } = getFilterRange();
+    let filtered = exData.filter(e => {
+      const d = String(e.Date).slice(0,10);
+      if (d < from || d > to) return false;
+      if (currentDeptFilter !== 'all' && String(e.Type || 'HQ') !== currentDeptFilter) return false;
+      return true;
+    });
+    const q = document.getElementById('exSearch').value.toLowerCase();
+    if (q) filtered = filtered.filter(e => JSON.stringify(e).toLowerCase().includes(q));
+    return filtered.sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
+  }
+
+  /* ---------- RENDER ---------- */
+  function exRender() {
+    const tb = document.getElementById('exTbody');
+    if (!tb) return;
+
+    const filtered = getFilteredData();
+    renderChart(filtered);
+    updateSummary(filtered);
+
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    if (currentPage > totalPages) currentPage = totalPages;
+    const startIdx = (currentPage - 1) * pageSize;
+    const pageRows = filtered.slice(startIdx, startIdx + pageSize);
+
+    tb.innerHTML = '';
+    if (!filtered.length) {
+      tb.innerHTML = '<tr><td colspan="8" class="empty-state" style="text-align:center; padding:20px;">No expenses found matching your filters.</td></tr>';
+      renderPagination(0, 0, 0);
+      return;
+    }
+
+    pageRows.forEach(e => {
+      const typeStr = e.Type || 'HQ';
+      const typeBadgeCls = typeStr === 'Bodega' ? 'ex-badge bodega' : 'ex-badge hq';
+      const kind = kindOf(e);
+      const amtCell = kind === 'Fund'
+        ? `<span class="ex-amount fund">+${fmtMoney(e.FundAmount)}</span>`
+        : `<span class="ex-amount">${fmtMoney(e.Amount)}</span>`;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><span class="ex-date">${esc(e.Date || '')}</span></td>
+        <td><span class="${typeBadgeCls}">${esc(typeStr)}</span></td>
+        <td><span class="ex-badge">${esc(e.Category || 'General')}</span>${kind === 'Fund' ? ' <span class="ex-badge fund">Fund</span>' : ''}</td>
+        <td style="font-weight:600; color:var(--text);">${esc(e.Description || '—')}</td>
+        <td>${amtCell}</td>
+        <td style="color:var(--text-secondary);">${esc(e.PaidTo || '—')}</td>
+        <td style="color:var(--text-secondary);">${esc(e.ReporterName || '—')}</td>
+        <td style="text-align:right;">
+          <div class="menu-wrapper">
+            <button class="menu-btn" onclick="toggleMenu(event, '${esc(e.ID)}')">&#8942;</button>
+            <div class="menu-content" id="menu_${esc(e.ID)}">
+              <a class="menu-item" onclick="exEdit('${esc(e.ID)}')">Edit</a>
+              <a class="menu-item" onclick="exEditDayDept('${esc(String(e.Date).slice(0,10))}', '${esc(typeStr)}')">Edit Day Report (${esc(typeStr)})</a>
+              <a class="menu-item delete" onclick="exDel('${esc(e.ID)}')">Delete</a>
+            </div>
+          </div>
+        </td>`;
+      tb.appendChild(tr);
+    });
+
+    renderPagination(filtered.length, startIdx, pageRows.length);
+  }
+
+  function renderPagination(total, startIdx, count) {
+    const info = document.getElementById('exPageInfo');
+    const nums = document.getElementById('exPageNums');
+    const prevBtn = document.getElementById('exPrevBtn');
+    const nextBtn = document.getElementById('exNextBtn');
+    if (!info) return;
+
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    if (!total) {
+      info.textContent = 'Showing 0 of 0 records';
+      nums.innerHTML = '';
+      prevBtn.disabled = true; nextBtn.disabled = true;
+      return;
+    }
+    const fromNum = startIdx + 1;
+    const toNum = startIdx + count;
+    info.textContent = `Showing ${fromNum}–${toNum} of ${total} records`;
+
+    prevBtn.disabled = currentPage <= 1;
+    nextBtn.disabled = currentPage >= totalPages;
+
+    nums.innerHTML = '';
+    let startPage = Math.max(1, currentPage - 2);
+    let endPage = Math.min(totalPages, startPage + 4);
+    if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
+
+    for (let p = startPage; p <= endPage; p++) {
+      const b = document.createElement('button');
+      b.className = 'ex-page-btn' + (p === currentPage ? ' active' : '');
+      b.textContent = p;
+      b.onclick = () => exGoToPage(p);
+      nums.appendChild(b);
+    }
+  }
+
+  function exGoToPage(p) { currentPage = p; exRender(); }
+  function exPrevPage() { if (currentPage > 1) { currentPage--; exRender(); } }
+  function exNextPage() { currentPage++; exRender(); }
+  function exSetPageSize(v) { pageSize = Number(v) || 10; currentPage = 1; exRender(); }
+
+  /* ---------- CHART ---------- */
+  function renderChart(data) {
+    const canvas = document.getElementById('exChart');
+    if (!canvas) return;
+    const grouped = {};
+    data.forEach(e => {
+      const d = String(e.Date).slice(0,10);
+      if (!grouped[d]) grouped[d] = { hq: 0, bodega: 0 };
+      const amt = Number(e.Amount || 0);
+      if (e.Type === 'Bodega') grouped[d].bodega += amt; else grouped[d].hq += amt;
+    });
+    const sortedDates = Object.keys(grouped).sort().slice(-7);
+    const labels = sortedDates.map(d => { const p = d.split('-'); return p[1] + '/' + p[2]; });
+    const hqData = sortedDates.map(d => grouped[d].hq);
+    const bodegaData = sortedDates.map(d => grouped[d].bodega);
+
+    const styles = getComputedStyle(document.documentElement);
+    const textColor = styles.getPropertyValue('--text-secondary').trim();
+    const gridColor = styles.getPropertyValue('--border-soft').trim();
+
+    if (exChartInstance) exChartInstance.destroy();
+
+    const datasets = [];
+    if (currentDeptFilter === 'all' || currentDeptFilter === 'HQ') {
+      datasets.push({ label: 'HQ Spent', data: hqData.length ? hqData : [0], backgroundColor: '#0b57d0', borderRadius: 3 });
+    }
+    if (currentDeptFilter === 'all' || currentDeptFilter === 'Bodega') {
+      datasets.push({ label: 'Bodega Spent', data: bodegaData.length ? bodegaData : [0], backgroundColor: '#f29900', borderRadius: 3 });
+    }
+
+    exChartInstance = new Chart(canvas, {
+      type: 'bar',
+      data: { labels: labels.length ? labels : ['No Data'], datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'top', labels: { color: textColor, font: { size: 11 }, boxWidth: 12 } },
+          tooltip: { callbacks: { label: (ctx) => ctx.dataset.label + ': ' + fmtMoney(ctx.raw) } }
+        },
+        scales: {
+          x: { stacked: false, ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+          y: { beginAtZero: true, ticks: { color: textColor, font: { size: 11 } }, grid: { color: gridColor } }
+        }
+      }
+    });
+  }
+
+  /* ---------- KPI SUMMARY ---------- */
+  function updateSummary(filtered) {
+    const fund = filtered.reduce((s, e) => s + Number(e.FundAmount || 0), 0);
+    const spent = filtered.reduce((s, e) => s + Number(e.Amount || 0), 0);
+    const entries = filtered.filter(e => kindOf(e) === 'Expense').length;
+
+    const fundRows = filtered.filter(e => Number(e.FundAmount) > 0)
+      .sort((a,b) => String(b.Date).localeCompare(String(a.Date)));
+    const lastFund = fundRows[0];
+    const bank = lastFund ? (lastFund.BankTransferred || 'None') : 'None';
+    const reporter = lastFund ? (lastFund.ReporterName || 'Not specified') : 'Not specified';
+
+    document.getElementById('kpiFund').textContent = fmtMoney(fund);
+    document.getElementById('kpiFundMeta').innerHTML = 'Bank: <b>' + esc(bank) + '</b>';
+    document.getElementById('kpiSpent').textContent = fmtMoney(spent);
+    document.getElementById('kpiEntries').textContent = entries;
+    const chgEl = document.getElementById('kpiChange');
+    chgEl.textContent = fmtMoney(fund - spent);
+    chgEl.className = 'ex-kpi-val ' + ((fund - spent) < 0 ? 'danger' : 'success');
+    document.getElementById('kpiReporter').textContent = reporter;
+  }
+
+  function refreshEx() {
+    google.script.run
+      .withSuccessHandler(rows => {
+        exData = rows || [];
+        document.getElementById('exLoading').style.display = 'none';
+        document.getElementById('exTableWrap').style.display = 'block';
+        exRender();
+      })
+      .withFailureHandler(err => {
+        document.getElementById('exLoading').innerHTML = '<span style="color:var(--danger)"><b>Error loading data:</b><br>' + esc(err.message) + '</span>';
+      })
+      .expense_list();
+  }
+
+  /* ---------- SINGLE ROW EDIT ---------- */
+  function exEdit(id) {
+    const exp = exData.find(x => String(x.ID) === String(id));
+    if (!exp) return;
+    document.getElementById('exModalTitle').textContent = 'Edit Record';
+    document.getElementById('ex_ID').value = exp.ID;
+    document.getElementById('ex_Date').value = String(exp.Date).slice(0,10);
+    document.getElementById('ex_Type').value = exp.Type || 'HQ';
+    document.getElementById('ex_Category').value = exp.Category || 'Other';
+    document.getElementById('ex_Amount').value = exp.Amount || '';
+    document.getElementById('ex_Description').value = exp.Description || '';
+    document.getElementById('ex_PaidTo').value = exp.PaidTo || '';
+    document.getElementById('ex_FundAmount').value = exp.FundAmount || '';
+    document.getElementById('ex_BankTransferred').value = exp.BankTransferred || '';
+    document.getElementById('ex_ReporterName').value = exp.ReporterName || '';
+    document.getElementById('ex_Notes').value = exp.Notes || '';
+    document.getElementById('exModal').classList.remove('hidden');
+  }
+
+  function exSave() {
+    const amount = document.getElementById('ex_Amount').value;
+    const fundAmount = document.getElementById('ex_FundAmount').value;
+    if (!amount && !fundAmount) return alert('Please enter either an Expense Amount or a Fund Amount.');
+    const rec = {
+      ID: document.getElementById('ex_ID').value,
+      Date: document.getElementById('ex_Date').value,
+      Type: document.getElementById('ex_Type').value,
+      Category: document.getElementById('ex_Category').value,
+      Description: document.getElementById('ex_Description').value,
+      Amount: amount || 0,
+      PaidTo: document.getElementById('ex_PaidTo').value,
+      FundAmount: fundAmount || 0,
+      BankTransferred: document.getElementById('ex_BankTransferred').value,
+      ReporterName: document.getElementById('ex_ReporterName').value,
+      Notes: document.getElementById('ex_Notes').value
+    };
+    const btn = document.getElementById('exSaveBtn');
+    btn.disabled = true; btn.textContent = 'Saving…';
+    google.script.run
+      .withSuccessHandler(() => {
+        refreshEx();
+        document.getElementById('exModal').classList.add('hidden');
+        if (typeof showToast === 'function') showToast('Record updated', 'success');
+        btn.disabled = false; btn.textContent = 'Save Record';
+      })
+      .withFailureHandler(err => { alert('Error: ' + err.message); btn.disabled = false; btn.textContent = 'Save Record'; })
+      .expense_save(rec);
+  }
+
+  function exDel(id) {
+    if (!confirm('Are you sure you want to delete this record?')) return;
+    google.script.run.withSuccessHandler(() => {
+      if (typeof showToast === 'function') showToast('Record deleted', 'success');
+      refreshEx();
+    }).expense_delete(id);
+  }
+
+  /* ---------- END-OF-DAY REPORT ---------- */
+  let exDayLines = [];
+  let exFundCache = {
+    HQ: { amount: '', bank: '', reporter: '' },
+    Bodega: { amount: '', bank: '', reporter: '' }
+  };
+  let exDayReplaceDepts = [];
+
+  function exSyncActiveFundInputs() {
+    const activeType = document.getElementById('exDay_FundType').value;
+    if (activeType) {
+      exFundCache[activeType] = {
+        amount: document.getElementById('exDay_FundAmount').value,
+        bank: document.getElementById('exDay_Bank').value,
+        reporter: document.getElementById('exDay_Reporter').value
+      };
+    }
+  }
+
+  function exResetDayModal(dateStr) {
+    document.getElementById('exDayTitle').textContent = 'End-of-Day Report';
+    document.getElementById('exDay_BatchID').value = '';
+    document.getElementById('exDay_Date').value = dateStr || getTodayStr();
+    exDayLines = [];
+    document.getElementById('exDayLines').innerHTML = '';
+    exFundCache = {
+      HQ: { amount: '', bank: '', reporter: '' },
+      Bodega: { amount: '', bank: '', reporter: '' }
+    };
+    exDayReplaceDepts = [];
+    document.getElementById('exDay_FundType').value = 'HQ';
+    document.getElementById('exDay_FundType').setAttribute('data-prev', 'HQ');
+    document.getElementById('exDay_FundAmount').value = '';
+    document.getElementById('exDay_Bank').value = '';
+    document.getElementById('exDay_Reporter').value = '';
+    exDayAddLine();
+    exDayRecalc();
+  }
+
+  function exOpenDayReport() {
+    exResetDayModal(getTodayStr());
+    document.getElementById('exDayModal').classList.remove('hidden');
+  }
+
+  function exEditDayDept(dateStr, dept) {
+    exResetDayModal(dateStr);
+    document.getElementById('exDayTitle').textContent = 'Edit Day Report — ' + dateStr + ' (' + dept + ')';
+    google.script.run.withSuccessHandler(res => {
+      if (!res) return;
+      const targetDept = dept || 'HQ';
+      document.getElementById('exDay_FundType').value = targetDept;
+      document.getElementById('exDay_FundType').setAttribute('data-prev', targetDept);
+      exFundCache[targetDept] = {
+        amount: (res.funds && res.funds[targetDept]) ? (res.funds[targetDept].amount || '') : '',
+        bank: (res.funds && res.funds[targetDept]) ? (res.funds[targetDept].bank || '') : '',
+        reporter: (res.funds && res.funds[targetDept]) ? (res.funds[targetDept].reporter || '') : ''
+      };
+      document.getElementById('exDay_FundAmount').value = exFundCache[targetDept].amount;
+      document.getElementById('exDay_Bank').value = exFundCache[targetDept].bank;
+      document.getElementById('exDay_Reporter').value = exFundCache[targetDept].reporter;
+
+      exDayLines = [];
+      document.getElementById('exDayLines').innerHTML = '';
+      (res.expenses || []).forEach(x => exDayAddLine(x));
+      if (!exDayLines.length) exDayAddLine();
+      exDayReplaceDepts = [targetDept];
+      exDayRecalc();
+    }).expense_getDayReport(dateStr, dept);
+    document.getElementById('exDayModal').classList.remove('hidden');
+  }
+
+  function exDaySwitchFundType(type) {
+    exSyncActiveFundInputs();
+    const data = exFundCache[type] || { amount: '', bank: '', reporter: '' };
+    document.getElementById('exDay_FundAmount').value = data.amount;
+    document.getElementById('exDay_Bank').value = data.bank;
+    document.getElementById('exDay_Reporter').value = data.reporter;
+    document.getElementById('exDay_FundType').setAttribute('data-prev', type);
+    exDayRecalc();
+  }
+
+  function exDayAddLine(preset) {
+    const defaultDept = document.getElementById('exDay_FundType').value || 'Bodega';
+    const line = {
+      type: (preset && preset.type) || defaultDept,
+      category: (preset && preset.category) || 'Supplies',
+      description: (preset && preset.description) || '',
+      amount: (preset && preset.amount) || '',
+      paidTo: (preset && preset.paidTo) || ''
+    };
+    exDayLines.push(line);
+    renderDayLines();
+    exDayRecalc();
+  }
+
+  function renderDayLines() {
+    const wrap = document.getElementById('exDayLines');
+    wrap.innerHTML = '';
+    exDayLines.forEach((line, idx) => {
+      const div = document.createElement('div');
+      div.className = 'ex-day-line';
+      div.innerHTML = `
+        <select data-i="${idx}" data-k="type">
+          <option value="HQ"${line.type==='HQ'?' selected':''}>HQ</option>
+          <option value="Bodega"${line.type==='Bodega'?' selected':''}>Bodega</option>
+        </select>
+        <select data-i="${idx}" data-k="category">
+          ${CATEGORIES.map(c => `<option${c===line.category?' selected':''}>${c}</option>`).join('')}
+        </select>
+        <input data-i="${idx}" data-k="description" placeholder="Description" value="${esc(line.description)}">
+        <input data-i="${idx}" data-k="paidTo" placeholder="Paid To" value="${esc(line.paidTo)}">
+        <input data-i="${idx}" data-k="amount" type="number" step="0.01" placeholder="0.00" value="${esc(line.amount)}">
+        <div class="menu-wrapper ex-line-menu-wrap" style="position:relative;">
+          <button type="button" class="ex-line-menu-btn" onclick="toggleLineMenu(event, ${idx})" title="Options">&#8942;</button>
+          <div class="menu-content" id="exLineMenu_${idx}" style="right:0; left:auto; top:34px;">
+            <a class="menu-item" onclick="exDayDuplicateLine(${idx})">Duplicate</a>
+            <a class="menu-item" onclick="exDayClearLine(${idx})">Clear Fields</a>
+            <a class="menu-item delete" onclick="exDayRemoveLine(${idx})">Delete Line</a>
+          </div>
+        </div>`;
+      wrap.appendChild(div);
+      div.querySelectorAll('[data-k]').forEach(el => {
+        const handler = () => {
+          exDayLines[idx][el.getAttribute('data-k')] = el.value;
+          exDayRecalc();
+        };
+        el.addEventListener('input', handler);
+        el.addEventListener('change', handler);
+      });
+    });
+  }
+
+  function exDayClearLine(idx) {
+    if (!exDayLines[idx]) return;
+    exDayLines[idx].description = '';
+    exDayLines[idx].paidTo = '';
+    exDayLines[idx].amount = '';
+    renderDayLines();
+    exDayRecalc();
+  }
+
+  function exDayDuplicateLine(idx) {
+    if (!exDayLines[idx]) return;
+    exDayLines.push(Object.assign({}, exDayLines[idx]));
+    renderDayLines();
+    exDayRecalc();
+  }
+
+  function exDayRemoveLine(idx) {
+    if (exDayLines.length <= 1) {
+      exDayLines[0] = { type: document.getElementById('exDay_FundType').value || 'Bodega', category: 'Supplies', description: '', amount: '', paidTo: '' };
+      renderDayLines();
+      exDayRecalc();
+      return;
+    }
+    exDayLines.splice(idx, 1);
+    renderDayLines();
+    exDayRecalc();
+  }
+
+  function exDayRecalc() {
+    exSyncActiveFundInputs();
+    const fund = Number(exFundCache.HQ.amount || 0) + Number(exFundCache.Bodega.amount || 0);
+    let spent = 0;
+    exDayLines.forEach(l => { spent += Number(l.amount || 0); });
+
+    document.getElementById('exDayTotFund').textContent = fmtMoney(fund);
+    document.getElementById('exDayTotSpent').textContent = fmtMoney(spent);
+    const chg = fund - spent;
+    const chgEl = document.getElementById('exDayTotChange');
+    chgEl.textContent = fmtMoney(chg);
+    chgEl.style.color = chg < 0 ? 'var(--danger)' : 'var(--success)';
+  }
+
+  function exDaySave() {
+    const date = document.getElementById('exDay_Date').value;
+    if (!date) return alert('Pick a date.');
+
+    exSyncActiveFundInputs();
+
+    const deptsSet = new Set();
+    const activeType = document.getElementById('exDay_FundType').value;
+    if (Number(exFundCache[activeType].amount) > 0 || exDayReplaceDepts.length) {
+      deptsSet.add(activeType);
+    }
+    exDayLines.forEach(l => {
+      if (Number(l.amount) > 0) deptsSet.add(l.type === 'Bodega' ? 'Bodega' : 'HQ');
+    });
+    const replaceDepts = Array.from(deptsSet);
+    if (!replaceDepts.length) replaceDepts.push(activeType);
+
+    const payload = {
+      date,
+      batchId: document.getElementById('exDay_BatchID').value || undefined,
+      replaceDepts,
+      funds: {
+        HQ: {
+          amount: Number(exFundCache.HQ.amount || 0),
+          bank: exFundCache.HQ.bank || '',
+          reporter: exFundCache.HQ.reporter || ''
+        },
+        Bodega: {
+          amount: Number(exFundCache.Bodega.amount || 0),
+          bank: exFundCache.Bodega.bank || '',
+          reporter: exFundCache.Bodega.reporter || ''
+        }
+      },
+      expenses: exDayLines.filter(l => Number(l.amount) > 0)
+    };
+
+    if (!payload.funds.HQ.amount && !payload.funds.Bodega.amount && !payload.expenses.length)
+      return alert('Enter a fund or at least one expense line.');
+
+    const btn = document.getElementById('exDaySaveBtn');
+    btn.disabled = true; btn.textContent = 'Saving…';
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false; btn.textContent = 'Save Day Report';
+        document.getElementById('exDayModal').classList.add('hidden');
+        if (typeof showToast === 'function') showToast(`Saved day report (${res.rows} rows)`, 'success');
+        refreshEx();
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false; btn.textContent = 'Save Day Report';
+        alert('Error: ' + err.message);
+      })
+      .expense_saveDayReport(payload);
+  }
+
+  ['exDay_FundAmount','exDay_Bank','exDay_Reporter'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', exDayRecalc);
+  });
+
+  window.toggleMenu = toggleMenu;
+  window.toggleLineMenu = toggleLineMenu;
+  window.exEdit = exEdit;
+  window.exEditDayDept = exEditDayDept;
+  window.exSave = exSave;
+  window.exDel = exDel;
+  window.exSetDeptFilter = exSetDeptFilter;
+  window.exSetDateFilter = exSetDateFilter;
+  window.exOnSearch = exOnSearch;
+  window.exRender = exRender;
+  window.exGoToPage = exGoToPage;
+  window.exPrevPage = exPrevPage;
+  window.exNextPage = exNextPage;
+  window.exSetPageSize = exSetPageSize;
+  window.exOpenDayReport = exOpenDayReport;
+  window.exDaySwitchFundType = exDaySwitchFundType;
+  window.exDayAddLine = exDayAddLine;
+  window.exDayRemoveLine = exDayRemoveLine;
+  window.exDayClearLine = exDayClearLine;
+  window.exDayDuplicateLine = exDayDuplicateLine;
+  window.exDaySave = exDaySave;
+
+  refreshEx();
+}
+</script>

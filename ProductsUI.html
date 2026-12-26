@@ -1,0 +1,390 @@
+<style>
+  /* --- PROFESSIONAL PRODUCTS DASHBOARD --- */
+  .pd-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; gap: 16px; flex-wrap: wrap; }
+  .pd-title { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
+  .pd-subtitle { margin: 4px 0 0 0; font-size: 13px; color: var(--text-secondary); }
+  
+  /* Global Settings Bar */
+  .pd-settings-bar { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border: 1px solid var(--border-soft); padding: 16px 24px; border-radius: var(--r-md); margin-bottom: 24px; box-shadow: var(--shadow-sm); flex-wrap: wrap; gap: 16px; }
+  .pd-settings-stats { display: flex; gap: 32px; }
+  .pd-stat-item { display: flex; flex-direction: column; }
+  .pd-stat-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); }
+  .pd-stat-val { font-size: 20px; font-weight: 800; color: var(--primary); line-height: 1.2; margin-top: 4px; }
+  
+  .pd-toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+  .pd-toolbar input { flex: 1; min-width: 250px; margin: 0; min-height: 44px; border-radius: var(--r-sm); font-size: 14px; border: 1px solid var(--border); }
+  
+  /* Table */
+  .pd-table-panel { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--r-md); box-shadow: var(--shadow-sm); overflow: visible; }
+  .pd-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; overflow-y: visible; }
+  .pd-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .pd-table th { padding: 16px; text-align: left; font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border-soft); white-space: nowrap; background: var(--surface-2); position: sticky; top: 0; z-index: 10; }
+  .pd-table td { padding: 16px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; position: relative; }
+  .pd-table tr:hover td { background: var(--surface-hover); }
+  .pd-table tr:last-child td { border-bottom: none; }
+  
+  /* Cells */
+  .pd-prod-name { font-weight: 600; color: var(--text); display: block; margin-bottom: 4px; font-size: 14px; }
+  .pd-prod-sku { font-size: 11px; color: var(--text-tertiary); font-family: ui-monospace, monospace; letter-spacing: 0.5px; background: var(--surface-2); padding: 2px 6px; border-radius: 4px; }
+  
+  .pd-price-main { font-weight: 800; color: var(--success); font-size: 16px; display:block; }
+  .pd-price-normal { color: var(--text-secondary); font-size: 14px; font-weight: 600; display: block; }
+  .pd-price-sub { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+  
+  /* Clickable Status Badge */
+  .pd-status-badge { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: var(--r-full); font-size: 11px; font-weight: 700; cursor: pointer; transition: all 0.2s; user-select: none; border: 1px solid transparent; }
+  .pd-status-badge.active { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .pd-status-badge.active:hover { background: #d1f2d9; }
+  .pd-status-badge.inactive { background: var(--surface-2); color: var(--text-secondary); border-color: var(--border); }
+  .pd-status-badge.inactive:hover { background: var(--border-soft); }
+
+  .pd-actions { text-align: right; white-space: nowrap; }
+
+  /* 3-Dot Menu Dropdown (Matching Sales Tab) */
+  .menu-wrapper { position: relative; display: inline-block; text-align: left; }
+  .menu-btn { background: transparent; border: none; color: var(--text-secondary); font-size: 24px; padding: 0 8px; cursor: pointer; border-radius: var(--r-sm); line-height: 1; transition: background 0.2s; height: 32px; display: flex; align-items: center; justify-content: center; }
+  .menu-btn:hover { background: var(--border-soft); color: var(--text); }
+  .menu-content { display: none; position: absolute; right: 100%; top: 0; background: var(--surface); min-width: 140px; box-shadow: var(--shadow-lg); border: 1px solid var(--border); border-radius: var(--r-sm); z-index: 99999; margin-right: 8px; flex-direction: column; }
+  .menu-content.show { display: flex; }
+  .menu-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; font-size: 13px; color: var(--text); cursor: pointer; border-bottom: 1px solid var(--border-soft); transition: background 0.15s; text-decoration: none; font-weight: 500; }
+  .menu-item:last-child { border-bottom: none; }
+  .menu-item:hover { background: var(--surface-hover); }
+  .menu-item svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .menu-item.delete { color: var(--danger); }
+  .menu-item.delete svg { stroke: var(--danger); }
+
+  /* Modal Enhancements */
+  .pd-calc-card { background: var(--surface); border: 1px solid var(--primary-soft); border-radius: var(--r-sm); padding: 16px; margin-top: 16px; box-shadow: 0 2px 8px rgba(11, 87, 208, 0.05); }
+  .pd-calc-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--border-soft); font-size: 13px; }
+  .pd-calc-row:last-child { border-bottom: none; padding-top: 12px; margin-top: 6px; }
+  .pd-calc-lbl { color: var(--text-secondary); font-weight: 500; }
+  .pd-calc-val { font-weight: 700; color: var(--text); }
+  .pd-calc-final { font-size: 22px; font-weight: 800; color: var(--success); }
+</style>
+
+<div class="card" style="padding: 28px;">
+  <div class="pd-header">
+    <div>
+      <h2 class="pd-title">Products & Pricing</h2>
+      <p class="pd-subtitle">Manage your inventory and automatically calculate selling prices.</p>
+    </div>
+    <button onclick="pdNew()" class="primary" style="padding: 12px 24px; font-size: 14px; border-radius: var(--r-sm); box-shadow: var(--shadow-sm);">+ Add Product</button>
+  </div>
+
+  <!-- GLOBAL SETTINGS BAR -->
+  <div class="pd-settings-bar">
+    <div class="pd-settings-stats">
+      <div class="pd-stat-item">
+        <span class="pd-stat-lbl">Markup %</span>
+        <span class="pd-stat-val" id="pdGlobalMarkupDisplay">140%</span>
+      </div>
+      <div class="pd-stat-item">
+        <span class="pd-stat-lbl">Base Price %</span>
+        <span class="pd-stat-val" id="pdGlobalBasePctDisplay">716.67%</span>
+      </div>
+      <div class="pd-stat-item">
+        <span class="pd-stat-lbl">Processing Fee</span>
+        <span class="pd-stat-val" id="pdGlobalFeeDisplay">₱6.00</span>
+      </div>
+    </div>
+    <button class="gray" onclick="pdOpenSettings()" style="margin:0; padding: 8px 16px; font-size: 13px; border-radius: var(--r-sm);">⚙️ Edit Global Settings</button>
+  </div>
+
+  <div class="pd-toolbar">
+    <input id="pdSearch" placeholder="Search by product name or SKU..." oninput="pdDebounceRender()">
+  </div>
+
+  <div id="pdLoading" class="loading">Loading products…</div>
+  
+  <div class="pd-table-panel" id="pdTableWrap" style="display:none">
+    <div class="pd-table-wrap">
+      <table class="pd-table">
+        <thead>
+          <tr>
+            <th>Product Details</th>
+            <th>Cost Breakdown</th>
+            <th>Base Price</th>
+            <th>Selling Price</th>
+            <th>Status</th>
+            <th style="text-align:right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="pdTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Product Modal -->
+<div id="pdModal" class="modal hidden">
+  <div class="modal-box" style="max-width:500px">
+    <h3 id="pdTitle">Product Details</h3>
+    <input type="hidden" id="pd_ID">
+    
+    <div class="row">
+      <label>SKU<input id="pd_SKU" placeholder="e.g. A001"></label>
+      <label>Product Name<input id="pd_Name" placeholder="e.g. Headlamp 15W"></label>
+    </div>
+    
+    <div class="row" style="margin-top:16px;">
+      <label>SKU Cost (₱)<input id="pd_Cost" type="number" step="0.01" oninput="pdCalcPreview()" placeholder="0.00"></label>
+      <label>Status<select id="pd_Status"><option>Active</option><option>Inactive</option></select></label>
+    </div>
+
+    <div class="pd-calc-card">
+      <div class="pd-calc-row">
+        <span class="pd-calc-lbl">Base Price (<span id="pdCalcBasePct">716.67</span>%)</span>
+        <span class="pd-calc-val" id="pdCalcBasePrice">₱0</span>
+      </div>
+      <div class="pd-calc-row">
+        <span class="pd-calc-lbl">Total Cost + Fee</span>
+        <span class="pd-calc-val" id="pdCalcCost">₱0</span>
+      </div>
+      <div class="pd-calc-row">
+        <span class="pd-calc-lbl">Markup (<span id="pdCalcMarkupPct">140</span>%)</span>
+        <span class="pd-calc-val" id="pdCalcMarkup">₱0</span>
+      </div>
+      <div class="pd-calc-row">
+        <span class="pd-calc-lbl" style="font-weight:700; color:var(--text)">Final Selling Price</span>
+        <span class="pd-calc-final" id="pdFinalPriceText">₱0</span>
+      </div>
+    </div>
+
+    <div class="modal-actions" style="margin-top:24px;">
+      <button class="gray" onclick="pdClose()">Cancel</button>
+      <button onclick="pdSave()">Save Product</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="pdSettingsModal" class="modal hidden" style="z-index: 999999;">
+  <div class="modal-box" style="max-width:400px">
+    <h3>Global Pricing Settings</h3>
+    <p style="font-size:13px; color:var(--text-secondary); margin-top:0; margin-bottom:16px;">These values are applied to the calculation of <b>all products</b> automatically.</p>
+    
+    <label>Markup (%)<input id="set_Markup" type="number" step="1" placeholder="e.g. 140"></label>
+    <label>Base Price Markup (%)<input id="set_BasePricePct" type="number" step="0.01" placeholder="e.g. 716.67"></label>
+    <label>Global Processing Fee (₱)<input id="set_ProcessingFee" type="number" step="0.01" placeholder="e.g. 6"></label>
+    
+    <div class="modal-actions" style="margin-top:24px;">
+      <button class="gray" onclick="document.getElementById('pdSettingsModal').classList.add('hidden')">Cancel</button>
+      <button class="green" onclick="pdSaveSettings()">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+  let pdData = [];
+  let globalSettings = { Markup: 140, ProcessingFee: 6, BasePricePct: 716.67 };
+  let debounceTimer = null;
+
+  // Global click listener to close 3-dot menus when clicking outside
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.menu-wrapper')) {
+      document.querySelectorAll('.menu-content').forEach(m => m.classList.remove('show'));
+    }
+  });
+
+  function toggleMenu(e, id) {
+    e.stopPropagation();
+    document.querySelectorAll('.menu-content').forEach(m => {
+      if (m.id !== 'menu_' + id) m.classList.remove('show');
+    });
+    document.getElementById('menu_' + id).classList.toggle('show');
+  }
+
+  // --- DEBOUNCE SEARCH ---
+  function pdDebounceRender() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      pdRender();
+    }, 200);
+  }
+
+  // --- INITIAL LOAD ---
+  function initPage() {
+    google.script.run.withSuccessHandler(settings => {
+      globalSettings = settings;
+      updateSettingsDisplay();
+      
+      google.script.run.withSuccessHandler(rows => {
+        pdData = rows || [];
+        document.getElementById('pdLoading').style.display = 'none';
+        document.getElementById('pdTableWrap').style.display = 'block';
+        pdRender();
+      }).product_list();
+
+    }).getPricingSettings();
+  }
+
+  function updateSettingsDisplay() {
+    document.getElementById('pdGlobalMarkupDisplay').textContent = `${globalSettings.Markup}%`;
+    document.getElementById('pdGlobalBasePctDisplay').textContent = `${Number(globalSettings.BasePricePct).toFixed(2)}%`;
+    document.getElementById('pdGlobalFeeDisplay').textContent = `₱${Number(globalSettings.ProcessingFee).toFixed(2)}`;
+  }
+
+  // --- RENDER TABLE ---
+  function pdRender() {
+    const q = document.getElementById('pdSearch').value.toLowerCase();
+    const tb = document.getElementById('pdTbody');
+    if (!tb) return;
+    
+    tb.innerHTML = '';
+    const filtered = pdData.filter(p => !q || JSON.stringify(p).toLowerCase().includes(q));
+
+    if (!filtered.length) {
+      tb.innerHTML = '<tr><td colspan="6" class="empty-state">No products found.</td></tr>';
+      return;
+    }
+
+    filtered.forEach(p => {
+      const cost = Number(p.Cost) || 0;
+      const markupAmt = cost * (globalSettings.Markup / 100);
+      
+      const statusBadge = `<span class="pd-status-badge ${p.Status === 'Active' ? 'active' : 'inactive'}" onclick="pdToggleStatus('${p.ID}', '${p.Status === 'Active' ? 'Inactive' : 'Active'}')" title="Click to toggle status">
+        ${p.Status === 'Active' ? '🟢 Active' : '⚪ Inactive'}
+      </span>`;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>
+          <span class="pd-prod-name">${p.Name || 'Unnamed'}</span>
+          <span class="pd-prod-sku">${p.SKU || '—'}</span>
+        </td>
+        <td>
+          <div class="pd-price-sub">Cost: ₱${cost.toFixed(2)}</div>
+          <div class="pd-price-sub">Fee: ₱${Number(globalSettings.ProcessingFee).toFixed(2)}</div>
+          <div class="pd-price-sub">Markup: ₱${markupAmt.toFixed(2)}</div>
+        </td>
+        <td>
+          <span class="pd-price-normal">₱${Number(p.BasePrice || 0)}</span>
+        </td>
+        <td>
+          <span class="pd-price-main">₱${Number(p.FinalPrice)}</span>
+        </td>
+        <td>${statusBadge}</td>
+        <td class="pd-actions">
+          <div class="menu-wrapper">
+            <button class="menu-btn" onclick="toggleMenu(event, '${p.ID}')">&#8942;</button>
+            <div class="menu-content" id="menu_${p.ID}">
+              <a class="menu-item" onclick='pdEdit(${JSON.stringify(p).replace(/'/g,"&#39;")})'>
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                Edit
+              </a>
+              <a class="menu-item delete" onclick="pdDel('${p.ID}')">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                Delete
+              </a>
+            </div>
+          </div>
+        </td>`;
+      tb.appendChild(tr);
+    });
+  }
+
+  // --- ADD/EDIT PRODUCT ---
+  function pdCalcPreview() {
+    const cost = Number(document.getElementById('pd_Cost').value) || 0;
+    
+    const fakePrice = cost + (cost * (globalSettings.BasePricePct / 100));
+    const markupAmt = cost * (globalSettings.Markup / 100);
+    const finalPrice = cost + markupAmt + globalSettings.ProcessingFee;
+    
+    document.getElementById('pdCalcBasePct').textContent = Number(globalSettings.BasePricePct).toFixed(2);
+    document.getElementById('pdCalcBasePrice').textContent = `₱${Math.round(fakePrice)}`;
+    
+    document.getElementById('pdCalcCost').textContent = `₱${Math.round(cost + globalSettings.ProcessingFee)}`;
+    document.getElementById('pdCalcMarkupPct').textContent = globalSettings.Markup;
+    document.getElementById('pdCalcMarkup').textContent = `+ ₱${Math.round(markupAmt)}`;
+    document.getElementById('pdFinalPriceText').textContent = `₱${Math.round(finalPrice)}`;
+  }
+
+  function pdNew() {
+    document.getElementById('pdTitle').textContent = 'New Product';
+    ['ID','SKU','Name','Cost'].forEach(k => document.getElementById('pd_'+k).value = '');
+    document.getElementById('pd_Status').value = 'Active';
+    pdCalcPreview();
+    document.getElementById('pdModal').classList.remove('hidden');
+  }
+
+  function pdEdit(p) {
+    document.getElementById('pdTitle').textContent = 'Edit Product';
+    ['ID','SKU','Name','Cost','Status'].forEach(k => {
+      document.getElementById('pd_'+k).value = p[k] || '';
+    });
+    if (!document.getElementById('pd_Status').value) {
+      document.getElementById('pd_Status').value = 'Active';
+    }
+    pdCalcPreview();
+    document.getElementById('pdModal').classList.remove('hidden');
+  }
+
+  function pdSave() {
+    const rec = {};
+    ['ID','SKU','Name','Cost','Status'].forEach(k => rec[k] = document.getElementById('pd_'+k).value);
+    if (!rec.ID) delete rec.ID;
+
+    google.script.run.withSuccessHandler(() => {
+      document.getElementById('pdModal').classList.add('hidden');
+      showToast('Product saved', 'success');
+      initPage();
+    }).withFailureHandler(err => alert('Error: ' + err.message)).product_save(rec);
+  }
+
+  function pdDel(id) { 
+    if (!confirm('Delete this product?')) return; 
+    google.script.run.withSuccessHandler(() => {
+      showToast('Product deleted', 'success');
+      initPage();
+    }).product_delete(id); 
+  }
+
+  // --- QUICK STATUS TOGGLE ---
+  function pdToggleStatus(id, newStatus) {
+    google.script.run.withSuccessHandler(() => {
+      showToast(`Product marked as ${newStatus}`, 'success');
+      initPage();
+    }).withFailureHandler(err => alert('Error: ' + err.message)).product_toggleStatus(id, newStatus);
+  }
+
+  function pdClose() { document.getElementById('pdModal').classList.add('hidden'); }
+
+  // --- SETTINGS MODAL ---
+  function pdOpenSettings() {
+    document.getElementById('set_Markup').value = globalSettings.Markup;
+    document.getElementById('set_BasePricePct').value = globalSettings.BasePricePct;
+    document.getElementById('set_ProcessingFee').value = globalSettings.ProcessingFee;
+    document.getElementById('pdSettingsModal').classList.remove('hidden');
+  }
+
+  function pdSaveSettings() {
+    const markup = document.getElementById('set_Markup').value;
+    const basePct = document.getElementById('set_BasePricePct').value;
+    const fee = document.getElementById('set_ProcessingFee').value;
+    
+    google.script.run.withSuccessHandler(() => {
+      document.getElementById('pdSettingsModal').classList.add('hidden');
+      showToast('Global settings updated', 'success');
+      initPage(); 
+    }).withFailureHandler(err => alert('Error: ' + err.message)).savePricingSettings({ Markup: markup, BasePricePct: basePct, ProcessingFee: fee });
+  }
+
+  // Bind functions to window
+  window.toggleMenu = toggleMenu;
+  window.pdDebounceRender = pdDebounceRender;
+  window.pdNew = pdNew;
+  window.pdEdit = pdEdit;
+  window.pdSave = pdSave;
+  window.pdDel = pdDel;
+  window.pdClose = pdClose;
+  window.pdOpenSettings = pdOpenSettings;
+  window.pdSaveSettings = pdSaveSettings;
+  window.pdCalcPreview = pdCalcPreview;
+  window.pdToggleStatus = pdToggleStatus;
+
+  // Start
+  initPage();
+}
+</script>

@@ -1,0 +1,576 @@
+<style>
+  .mi-layout { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 24px; align-items: start; width: 100%; max-width: 100%; }
+  
+  .mi-profile-card { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--r-md); padding: 32px 24px; box-shadow: var(--shadow-sm); text-align: center; position: relative; display: flex; flex-direction: column; width: 100%; max-width: 100%; box-sizing: border-box; }
+  .mi-avatar { width: 96px; height: 96px; background: linear-gradient(135deg, var(--primary), var(--primary-active)); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800; margin: 0 auto 20px auto; box-shadow: var(--shadow-md); border: 4px solid var(--surface); }
+  .mi-name { font-size: 22px; font-weight: 800; color: var(--text); margin: 0 0 4px 0; line-height: 1.1; letter-spacing: -0.02em; word-break: break-word; }
+  .mi-role { font-size: 13px; color: var(--text-secondary); font-weight: 600; margin-bottom: 24px; display: block; }
+  
+  .mi-info-list { text-align: left; display: flex; flex-direction: column; gap: 16px; padding-top: 24px; border-top: 1px solid var(--border-soft); }
+  .mi-info-item { display: flex; flex-direction: column; gap: 4px; }
+  .mi-info-lbl { font-size: 10px; font-weight: 700; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; }
+  .mi-info-val { font-size: 13.5px; color: var(--text); font-weight: 500; word-break: break-word; }
+
+  .mi-balance-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border-soft); }
+  .mi-bal-box { background: var(--surface-2); padding: 12px; border-radius: var(--r-sm); border: 1px solid var(--border-soft); }
+  .mi-bal-val { font-size: 18px; font-weight: 800; color: var(--primary); }
+  .mi-bal-lbl { font-size: 10px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; }
+
+  .mi-main { display: flex; flex-direction: column; gap: 24px; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+  
+  .mi-punch-widget { background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%); border: 1px solid var(--border-soft); border-radius: var(--r-md); padding: 32px; box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px; width: 100%; max-width: 100%; box-sizing: border-box; }
+  
+  .mi-punch-clock { text-align: left; }
+  .mi-punch-time { font-size: 42px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; line-height: 1; }
+  .mi-punch-date { font-size: 14px; color: var(--text-secondary); font-weight: 500; margin-top: 8px; }
+  
+  .mi-punch-status { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+  .mi-status-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: var(--r-full); font-size: 13px; font-weight: 700; }
+  .mi-status-badge.off { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
+  .mi-status-badge.on { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
+  .mi-status-badge.done { background: var(--surface-2); color: var(--text-secondary); border: 1px solid var(--border); }
+  
+  .mi-sessions-box { margin-top: 16px; background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--r-sm); padding: 16px; width: 100%; flex-basis: 100%; box-sizing: border-box; }
+  .mi-sessions-title { font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+  .mi-session-row { display: flex; justify-content: space-between; font-size: 13px; padding: 8px 0; border-bottom: 1px dashed var(--border-soft); }
+  .mi-session-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .mi-table-wrap { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--r-md); box-shadow: var(--shadow-sm); overflow: hidden; width: 100%; max-width: 100%; box-sizing: border-box; }
+  .mi-table-header { padding: 16px 20px; border-bottom: 1px solid var(--border-soft); font-weight: 700; font-size: 15px; display: flex; justify-content: space-between; align-items: center; background: var(--surface); }
+  
+  .mi-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .mi-table th { padding: 12px 20px; text-align: left; font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border-soft); background: var(--surface-2); white-space: nowrap; }
+  .mi-table td { padding: 14px 20px; border-bottom: 1px solid var(--border-soft); color: var(--text); }
+  .mi-table tr:last-child td { border-bottom: none; }
+  .mi-table tr:hover td { background: var(--surface-hover); }
+
+  .modal { position: fixed; inset: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; z-index: 99999; padding: 16px; backdrop-filter: blur(4px); }
+  .modal.hidden { display: none; }
+  .modal-box { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--r-lg); padding: 26px; width: 500px; max-width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-xl); animation: modalIn var(--t-slow); }
+  .modal-box h3 { margin: 0 0 6px; font-size: 19px; font-weight: 700; letter-spacing: -0.015em; color: var(--text); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border-soft); }
+
+  /* ---- MOBILE ---- */
+  @media (max-width: 1024px) {
+    .mi-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  }
+  @media (max-width: 820px) {
+    .mi-profile-card { padding: 24px 16px; }
+    .mi-avatar { width: 80px; height: 80px; font-size: 30px; margin-bottom: 16px; }
+    .mi-name { font-size: 19px; }
+    .mi-role { margin-bottom: 18px; }
+    .mi-info-list { padding-top: 18px; gap: 12px; }
+    .mi-balance-mini { margin-top: 18px; padding-top: 18px; }
+
+    .mi-punch-widget { padding: 20px 18px; flex-direction: column; align-items: stretch; gap: 16px; }
+    .mi-punch-time { font-size: 36px; }
+    .mi-punch-clock { text-align: center; }
+    .mi-punch-date { font-size: 13px; }
+    .mi-punch-status { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+    .mi-punch-status button { flex: 1; min-height: 48px; font-size: 15px; }
+    .mi-status-badge { padding: 6px 12px; font-size: 12px; }
+
+    .mi-sessions-box { margin-top: 0; padding: 14px; }
+    .mi-session-row { font-size: 12.5px; }
+
+    .mi-main { gap: 16px; }
+
+    /* Turn tables into cards via horizontal scroll */
+    .mi-table-wrap { overflow: hidden; }
+    .mi-table-wrap > div { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .mi-table { min-width: 520px; }
+    .mi-table th, .mi-table td { padding: 10px 14px; font-size: 12.5px; white-space: nowrap; }
+
+    /* Modals — full width on mobile */
+    .modal-box { padding: 20px; width: 100%; }
+    .modal-actions { flex-direction: column-reverse; gap: 10px; }
+    .modal-actions button { width: 100%; margin: 0; }
+  }
+</style>
+
+<div class="mi-layout">
+  <div class="mi-profile-card">
+    <div class="mi-avatar" id="miAvatar">?</div>
+    <h2 class="mi-name" id="miName">Loading…</h2>
+    <span class="mi-role" id="miRole">…</span>
+    
+    <div class="mi-info-list">
+      <div class="mi-info-item"><span class="mi-info-lbl">Employee ID</span><span class="mi-info-val" id="miEmpId">—</span></div>
+      <div class="mi-info-item"><span class="mi-info-lbl">Email Address</span><span class="mi-info-val" id="miEmail">—</span></div>
+      <div class="mi-info-item"><span class="mi-info-lbl">Working Schedule</span><span class="mi-info-val" id="miSchedule">—</span></div>
+      <div class="mi-info-item"><span class="mi-info-lbl">Account Status</span><span class="mi-info-val" id="miStatus">—</span></div>
+    </div>
+
+    <div class="mi-balance-mini" id="miBalanceGrid">
+      <div class="mi-bal-box"><div class="mi-bal-val" id="miBalAllowance">15</div><div class="mi-bal-lbl">Allowance</div></div>
+      <div class="mi-bal-box"><div class="mi-bal-val" id="miBalUsed" style="color:var(--danger);">0</div><div class="mi-bal-lbl">Used</div></div>
+    </div>
+    
+    <button class="primary" style="width:100%; margin-top:24px; justify-content:center; padding: 12px 16px; border-radius: var(--r-sm);" onclick="miNewLeave()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px;"><path d="M12 5v14M5 12h14"></path></svg>
+      File Leave Request
+    </button>
+  </div>
+
+  <div class="mi-main">
+    <div class="mi-punch-widget">
+      <div class="mi-punch-clock">
+        <div class="mi-punch-time" id="miClock">--:--:--</div>
+        <div class="mi-punch-date" id="miDate">—</div>
+      </div>
+      
+      <div class="mi-punch-status">
+        <div id="miStatusBadge" class="mi-status-badge off">
+          <span id="miStatusText">Not Clocked In</span>
+        </div>
+        <button id="miPunchBtn" class="primary" onclick="miTogglePunch()" style="padding: 14px 32px; font-size: 15px; border-radius: 8px;">Time In</button>
+      </div>
+      
+      <div class="mi-sessions-box">
+        <div class="mi-sessions-title">Today's Sessions</div>
+        <div id="miSessions" style="color:var(--text-tertiary);font-size:13px">No sessions logged yet.</div>
+      </div>
+    </div>
+
+    <div class="mi-table-wrap">
+      <div class="mi-table-header"><span>Recent Attendance</span></div>
+      <div>
+        <table class="mi-table">
+          <thead><tr><th>Date</th><th>Session</th><th>Time In</th><th>Time Out</th><th>Hours</th></tr></thead>
+          <tbody id="miAttTbody"></tbody>
+        </table>
+      </div>
+      <div id="miAttToggleWrap" style="text-align: center; padding: 12px; border-top: 1px solid var(--border-soft); display: none;">
+        <button class="gray small" onclick="toggleAttRows()" style="margin: 0;">See More ▾</button>
+      </div>
+    </div>
+
+    <div class="mi-table-wrap">
+      <div class="mi-table-header"><span>Recent Leave Requests</span></div>
+      <div>
+        <table class="mi-table">
+          <thead><tr><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th></tr></thead>
+          <tbody id="miLeaveTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="mi-table-wrap">
+      <div class="mi-table-header"><span>My Payslips</span></div>
+      <div>
+        <table class="mi-table">
+          <thead><tr><th>Period</th><th>Gross</th><th>Net</th><th>Payslip</th></tr></thead>
+          <tbody id="miPayTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settingsModal" class="modal hidden">
+  <div class="modal-box" style="max-width:360px">
+    <h3>Settings</h3>
+    <p style="font-size:13px;color:var(--text-secondary);margin-top:0;margin-bottom:16px;">Manage your account preferences.</p>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button class="gray" onclick="closeSettingsModal(); openPwModal();" style="width:100%; justify-content:flex-start; padding:12px 16px;">🔒 Change Password</button>
+      <button class="danger" onclick="closeSettingsModal(); doLogout();" style="width:100%; justify-content:flex-start; padding:12px 16px;">🚪 Log Out</button>
+    </div>
+    <div class="modal-actions" style="margin-top:20px;">
+      <button class="gray" onclick="closeSettingsModal()" style="width:100%;">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Change Password Modal -->
+<div id="pwModal" class="modal hidden">
+  <div class="modal-box" style="max-width:400px">
+    <h3>Change Password</h3>
+    <p style="font-size:13px;color:var(--text-secondary);margin-top:0;margin-bottom:16px;">Enter your current password and choose a new one.</p>
+    <label>Current Password<input type="password" id="pw_Old" autocomplete="current-password"></label>
+    <label>New Password <span style="color:var(--text-tertiary);font-weight:400;font-size:11px">(min 6 characters)</span><input type="password" id="pw_New" autocomplete="new-password"></label>
+    <label>Confirm New Password<input type="password" id="pw_Confirm" autocomplete="new-password"></label>
+    <div id="pw_Err" style="display:none;padding:10px;background:var(--danger-bg);color:var(--danger);border-radius:var(--r-sm);margin-top:12px;font-size:13px"></div>
+    <div class="modal-actions" style="margin-top:20px;">
+      <button class="gray" onclick="document.getElementById('pwModal').classList.add('hidden')">Cancel</button>
+      <button class="green" onclick="savePw(event)">Save Password</button>
+    </div>
+  </div>
+</div>
+
+<!-- Selfie Modal -->
+<div id="selfieModal" class="modal hidden">
+  <div class="modal-box" style="max-width:520px">
+    <h3 id="selfieTitle">Take Selfie</h3>
+    <p style="font-size:13px;color:var(--text-secondary);margin:0 0 12px"><b style="color:var(--text)">Live capture only.</b> The camera will open directly — take a fresh photo now.</p>
+    <div id="selfiePreview" style="display:none;margin-top:12px">
+      <img id="selfieImg" style="width:100%;max-height:300px;object-fit:contain;border-radius:var(--r-sm);background:#000"/>
+    </div>
+    <div id="selfieError" style="display:none;padding:10px 12px;background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border);border-radius:var(--r-sm);margin-top:12px;font-size:13px"></div>
+    <input type="file" id="selfieFile" accept="image/*" capture="user" style="display:none" onchange="miHandleFile(event)">
+    <div class="modal-actions">
+      <button class="gray" onclick="miCancelSelfie()">Cancel</button>
+      <button id="selfieCaptureBtn" onclick="miLaunchCamera()">Open Camera</button>
+      <button id="selfieRetakeBtn" class="gray" style="display:none" onclick="miRetake()">Retake</button>
+      <button id="selfieConfirmBtn" class="green" style="display:none" onclick="miConfirmSelfie()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Leave Modal -->
+<div id="miLeaveModal" class="modal hidden">
+  <div class="modal-box">
+    <h3>File a Leave Request</h3>
+    <label>Type<select id="mi_Type"><option>Vacation</option><option>Sick</option><option>Emergency</option><option>Maternity</option><option>Other</option></select></label>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px;">
+      <label style="margin-top:0;">Start Date<input id="mi_StartDate" type="date"></label>
+      <label style="margin-top:0;">End Date<input id="mi_EndDate" type="date"></label>
+    </div>
+    <label>Reason<textarea id="mi_Reason"></textarea></label>
+    <div class="modal-actions">
+      <button class="gray" onclick="document.getElementById('miLeaveModal').classList.add('hidden')">Cancel</button>
+      <button onclick="miSubmitLeave()">Submit</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+  let MY_CTX = null;
+  let MY_ATT = [];
+  let MY_LEAVE = [];
+  let selfieMode = 'in';
+  let capturedBase64 = null;
+  let capturedAt = null;
+  let currentStatus = { open: false, openSlot: null, sessions: [] };
+  let attShowAll = false;
+  let allAttRows = [];
+
+  function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function fmtDate(d) { if (!d) return ''; return String(d).slice(0, 10); }
+  function fmtTime(t) { if (!t) return ''; const m = String(t).match(/(\d{1,2}):(\d{2})/); if (!m) return ''; return String(m[1]).padStart(2, '0') + ':' + m[2]; }
+  function fmtDuration(v) { if (v === '' || v === null || v === undefined) return '—'; const n = Number(v); if (!isFinite(n) || n === 0) return '—'; const totalMin = Math.round(n * 60); if (totalMin <= 0) return '—'; return Math.floor(totalMin / 60) + 'h ' + (totalMin % 60) + 'm'; }
+
+  window.openSettingsModal = function() { 
+    const drawer = document.getElementById('mobileDrawer');
+    if (drawer) drawer.classList.remove('open');
+    document.getElementById('settingsModal').classList.remove('hidden'); 
+  };
+  window.closeSettingsModal = function() { document.getElementById('settingsModal').classList.add('hidden'); };
+
+  function injectSettingsToDrawer() {
+    const drawerNav = document.getElementById('drawerContent');
+    if (drawerNav && !document.getElementById('drawerSettingsBtn')) {
+      const btn = document.createElement('a');
+      btn.id = 'drawerSettingsBtn';
+      btn.className = 'drawer-item';
+      btn.innerHTML = '<div class="icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></div><span>Settings</span>';
+      btn.onclick = function() {
+        const drawer = document.getElementById('mobileDrawer');
+        if (drawer) drawer.classList.remove('open');
+        window.openSettingsModal();
+      };
+      drawerNav.appendChild(btn);
+    }
+  }
+  setTimeout(injectSettingsToDrawer, 300);
+
+  window.doLogout = function() {
+    google.script.run.withSuccessHandler(() => location.reload()).logoutUser();
+  };
+
+  function tick() {
+    const d = new Date();
+    const clock = document.getElementById('miClock');
+    const dateEl = document.getElementById('miDate');
+    if (!clock || !dateEl) return;
+    clock.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0');
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    dateEl.textContent = days[d.getDay()] + ', ' + months[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+  }
+  tick();
+  if (window.miTickInterval) clearInterval(window.miTickInterval);
+  window.miTickInterval = setInterval(tick, 1000);
+
+  // Register cleanup for interval
+  window.__moduleCleanups = window.__moduleCleanups || [];
+  window.__moduleCleanups.push(() => {
+    if (window.miTickInterval) { clearInterval(window.miTickInterval); window.miTickInterval = null; }
+  });
+
+  window.openPwModal = function() {
+    document.getElementById('pw_Old').value = '';
+    document.getElementById('pw_New').value = '';
+    document.getElementById('pw_Confirm').value = '';
+    document.getElementById('pw_Err').style.display = 'none';
+    document.getElementById('pwModal').classList.remove('hidden');
+  };
+
+  window.savePw = function(event) {
+    const oldP = document.getElementById('pw_Old').value.trim();
+    const newP = document.getElementById('pw_New').value.trim();
+    const confP = document.getElementById('pw_Confirm').value.trim();
+    const errBox = document.getElementById('pw_Err');
+    const showPwErr = (msg) => { errBox.textContent = msg; errBox.style.display = 'block'; };
+    if (!oldP) return showPwErr('Current password is required.');
+    if (!newP || newP.length < 6) return showPwErr('New password must be at least 6 characters.');
+    if (newP !== confP) return showPwErr('New passwords do not match.');
+    const btn = event.target;
+    btn.disabled = true; btn.textContent = 'Saving…';
+    errBox.style.display = 'none';
+    google.script.run
+      .withSuccessHandler(() => {
+        btn.disabled = false; btn.textContent = 'Save Password';
+        document.getElementById('pwModal').classList.add('hidden');
+        showToast('Password updated successfully', 'success');
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false; btn.textContent = 'Save Password';
+        showPwErr(err.message);
+      })
+      .user_changePassword(oldP, newP);
+  };
+
+  window.toggleAttRows = function() {
+    attShowAll = !attShowAll;
+    renderAttTable();
+  };
+
+  function renderAttTable() {
+    const tb = document.getElementById('miAttTbody');
+    if (!tb) return;
+    if (!allAttRows.length) {
+      tb.innerHTML = '<tr><td colspan="5"><div class="empty-state">No attendance records yet.</div></td></tr>';
+      document.getElementById('miAttToggleWrap').style.display = 'none';
+      return;
+    }
+    const displayRows = attShowAll ? allAttRows : allAttRows.slice(0, 5);
+    let html = '';
+    displayRows.forEach(a => {
+      html += '<tr><td>' + escHtml(a.date) + '</td><td><span class="badge Active">S' + a.session + '</span></td><td>' + escHtml(a.timeIn) + '</td><td>' + escHtml(a.timeOut) + '</td><td>' + escHtml(a.hours) + '</td></tr>';
+    });
+    tb.innerHTML = html;
+    const toggleWrap = document.getElementById('miAttToggleWrap');
+    if (allAttRows.length > 5) {
+      toggleWrap.style.display = 'block';
+      toggleWrap.querySelector('button').innerHTML = attShowAll ? 'See Less ▴' : 'See More ▾';
+    } else {
+      toggleWrap.style.display = 'none';
+    }
+  }
+
+  function loadAtt() {
+    google.script.run.withSuccessHandler(rows => {
+      MY_ATT = rows;
+      allAttRows = [];
+      rows.slice().reverse().forEach(a => {
+        const date = fmtDate(a.Date);
+        [1, 2, 3].forEach(s => {
+          const ti = fmtTime(a['TimeIn' + s]);
+          const to = fmtTime(a['TimeOut' + s]);
+          const hr = a['Hours' + s];
+          if (ti || to) {
+            allAttRows.push({ date, session: s, timeIn: ti || '—', timeOut: to || '—', hours: fmtDuration(hr) });
+          }
+        });
+      });
+      attShowAll = false;
+      renderAttTable();
+    }).att_getMyList();
+  }
+
+  function miRefreshStatus() {
+    loadAtt();
+    google.script.run.withSuccessHandler(r => {
+      currentStatus = r;
+      const badge = document.getElementById('miStatusBadge');
+      const statusText = document.getElementById('miStatusText');
+      const btn = document.getElementById('miPunchBtn');
+      if (!badge || !btn) return;
+
+      if (r.open) {
+        badge.className = 'mi-status-badge on';
+        statusText.textContent = 'Currently Clocked In (S' + r.openSlot + ')';
+        btn.textContent = 'Time Out';
+        btn.className = 'danger';
+        btn.disabled = false;
+      } else if (r.sessions.length >= 3) {
+        badge.className = 'mi-status-badge done';
+        statusText.textContent = 'All Sessions Completed';
+        btn.textContent = 'Done for Today';
+        btn.className = 'gray';
+        btn.disabled = true;
+      } else {
+        badge.className = 'mi-status-badge off';
+        statusText.textContent = 'Not Clocked In';
+        btn.textContent = 'Time In';
+        btn.className = 'primary';
+        btn.disabled = false;
+      }
+
+      const sBox = document.getElementById('miSessions');
+      if (!sBox) return;
+      if (!r.sessions.length) {
+        sBox.innerHTML = 'No sessions logged yet today.';
+      } else {
+        sBox.innerHTML = r.sessions.map(s => `<div class="mi-session-row"><span><b>Session ${s.slot}</b></span><span>${escHtml(s.timeIn || '—')} → ${escHtml(s.timeOut || '—')}</span><span style="font-weight:700;color:var(--text);">${s.hours ? escHtml(s.hours) + 'h' : '—'}</span></div>`).join('');
+      }
+    }).att_myStatus();
+  }
+
+  window.miTogglePunch = function() {
+    if (currentStatus.open) {
+      selfieMode = 'out';
+      document.getElementById('selfieTitle').textContent = 'Time Out Selfie';
+    } else {
+      selfieMode = 'in';
+      document.getElementById('selfieTitle').textContent = 'Time In Selfie';
+    }
+    miResetSelfie();
+    document.getElementById('selfieModal').classList.remove('hidden');
+  };
+
+  function miResetSelfie() {
+    capturedBase64 = null;
+    capturedAt = null;
+    document.getElementById('selfiePreview').style.display = 'none';
+    document.getElementById('selfieError').style.display = 'none';
+    document.getElementById('selfieCaptureBtn').style.display = 'inline-flex';
+    document.getElementById('selfieRetakeBtn').style.display = 'none';
+    document.getElementById('selfieConfirmBtn').style.display = 'none';
+    document.getElementById('selfieConfirmBtn').disabled = false;
+    document.getElementById('selfieConfirmBtn').textContent = 'Confirm';
+    document.getElementById('selfieFile').value = '';
+    document.getElementById('selfieImg').src = '';
+  }
+
+  window.miLaunchCamera = function() { document.getElementById('selfieFile').click(); };
+
+  window.miHandleFile = function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      capturedBase64 = ev.target.result;
+      capturedAt = Date.now();
+      document.getElementById('selfieImg').src = capturedBase64;
+      document.getElementById('selfiePreview').style.display = 'block';
+      document.getElementById('selfieCaptureBtn').style.display = 'none';
+      document.getElementById('selfieRetakeBtn').style.display = 'inline-flex';
+      document.getElementById('selfieConfirmBtn').style.display = 'inline-flex';
+    };
+    reader.readAsDataURL(file);
+  };
+
+  window.miRetake = function() {
+    miResetSelfie();
+    setTimeout(() => { document.getElementById('selfieFile').click(); }, 100);
+  };
+
+  window.miConfirmSelfie = function() {
+    if (!capturedBase64) return;
+    const elapsed = Date.now() - capturedAt;
+    if (elapsed > 120000) {
+      document.getElementById('selfieError').textContent = 'Photo expired. Please take a new one.';
+      document.getElementById('selfieError').style.display = 'block';
+      return;
+    }
+    document.getElementById('selfieConfirmBtn').disabled = true;
+    document.getElementById('selfieConfirmBtn').textContent = 'Saving…';
+
+    if (!MY_CTX || !MY_CTX.empId) {
+      document.getElementById('selfieError').textContent = 'Your account is not linked to an employee record. Please contact admin.';
+      document.getElementById('selfieError').style.display = 'block';
+      document.getElementById('selfieConfirmBtn').disabled = false;
+      document.getElementById('selfieConfirmBtn').textContent = 'Confirm';
+      return;
+    }
+
+    const punchFn = selfieMode === 'in' ? 'att_timeIn' : 'att_timeOut';
+    google.script.run.withSuccessHandler(() => {
+      document.getElementById('selfieModal').classList.add('hidden');
+      showToast(selfieMode === 'in' ? 'Timed in successfully' : 'Timed out successfully', 'success');
+      miRefreshStatus();
+    }).withFailureHandler(err => {
+      document.getElementById('selfieError').textContent = err.message;
+      document.getElementById('selfieError').style.display = 'block';
+      document.getElementById('selfieConfirmBtn').disabled = false;
+      document.getElementById('selfieConfirmBtn').textContent = 'Confirm';
+    })[punchFn](MY_CTX.empId, capturedBase64);
+  };
+
+  window.miCancelSelfie = function() { document.getElementById('selfieModal').classList.add('hidden'); };
+
+  window.miNewLeave = function() {
+    const today = new Date();
+    const fmt = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    document.getElementById('mi_StartDate').value = fmt(today);
+    document.getElementById('mi_EndDate').value = fmt(today);
+    document.getElementById('mi_Reason').value = '';
+    document.getElementById('miLeaveModal').classList.remove('hidden');
+  };
+
+  window.miSubmitLeave = function() {
+    const rec = {
+      Type: document.getElementById('mi_Type').value,
+      StartDate: document.getElementById('mi_StartDate').value,
+      EndDate: document.getElementById('mi_EndDate').value,
+      Reason: document.getElementById('mi_Reason').value
+    };
+    google.script.run.withSuccessHandler(() => {
+      document.getElementById('miLeaveModal').classList.add('hidden');
+      showToast('Leave request submitted', 'success');
+      miLoadData();
+    }).leave_submit(rec);
+  };
+
+  function miLoadData() {
+    google.script.run.withSuccessHandler(r => {
+      MY_CTX = r.context;
+      const emp = r.employee;
+      if (!emp) {
+        document.getElementById('miName').textContent = "No Record";
+        return;
+      }
+      
+      const initials = emp.Name.split(' ').filter(Boolean).map(n => n[0]).join('').substring(0, 2).toUpperCase();
+      document.getElementById('miAvatar').textContent = initials || '?';
+      document.getElementById('miName').textContent = emp.Name;
+      document.getElementById('miRole').innerHTML = `<b>${escHtml(emp.Position || 'Employee')}</b> · ${escHtml(emp.Department || 'General')}`;
+      document.getElementById('miEmpId').textContent = emp.EmpNo || emp.ID;
+      document.getElementById('miEmail').textContent = MY_CTX.email;
+      
+      const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      const activeDays = days.filter(d => String(emp[d]).toLowerCase() === 'true');
+      document.getElementById('miSchedule').textContent = activeDays.length ? activeDays.join(', ') : 'No fixed schedule';
+      
+      const statusEl = document.getElementById('miStatus');
+      statusEl.innerHTML = `<span class="badge ${emp.Status === 'Active' ? 'Active' : 'Inactive'}">${escHtml(emp.Status || 'Active')}</span>`;
+    }).getMyProfileData();
+
+    miRefreshStatus();
+
+    google.script.run.withSuccessHandler(rows => {
+      MY_LEAVE = rows || [];
+      const tb = document.getElementById('miLeaveTbody');
+      if (tb) tb.innerHTML = MY_LEAVE.length ? MY_LEAVE.slice(0,5).map(l => `<tr><td>${escHtml(l.Type)}</td><td>${fmtDate(l.StartDate)}</td><td>${fmtDate(l.EndDate)}</td><td>${l.Days}</td><td><span class="badge ${l.Status}">${escHtml(l.Status)}</span></td></tr>`).join('') : '<tr><td colspan="5" class="empty-state">No leave requests.</td></tr>';
+      
+      const used = MY_LEAVE.filter(l => l.Status === 'Approved').reduce((s,l) => s + Number(l.Days||0), 0);
+      document.getElementById('miBalUsed').textContent = used;
+    }).leave_getMyList();
+
+    google.script.run.withSuccessHandler(rows => {
+      const tb = document.getElementById('miPayTbody');
+      const safeRows = (rows || []).slice().reverse().slice(0,5);
+      if (tb) tb.innerHTML = safeRows.length ? safeRows.map(p => {
+        const url = p.PayslipUrl && /^https:\/\//i.test(p.PayslipUrl) ? p.PayslipUrl : '';
+        return `<tr><td>${fmtDate(p.PeriodStart)} - ${fmtDate(p.PeriodEnd)}</td><td>${Number(p.GrossPay).toFixed(2)}</td><td><b>${Number(p.NetPay).toFixed(2)}</b></td><td>${url ? `<a href="${url}" target="_blank"><button class="green small" style="padding:2px 8px;min-height:auto">PDF</button></a>` : '—'}</td></tr>`;
+      }).join('') : '<tr><td colspan="4" class="empty-state">No payslips available.</td></tr>';
+    }).payroll_list();
+  }
+
+  miLoadData();
+}
+</script>
