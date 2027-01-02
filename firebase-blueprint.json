@@ -1,0 +1,389 @@
+{
+  "entities": {
+    "AdminMarker": {
+      "title": "Admin Marker",
+      "description": "Trusted administrator membership document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 200 },
+        "grantedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "grantedBy", "createdAt"]
+    },
+    "UserAccount": {
+      "title": "User Account",
+      "description": "Workspace user profile and RBAC role assignment (no passwords stored).",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["admin", "hr", "finance", "employee", "guest"] },
+        "empId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "empId", "name", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Employee master record with schedule and compensation metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "empNo": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "maxLength": 160 },
+        "position": { "type": "string", "maxLength": 120 },
+        "department": { "type": "string", "maxLength": 120 },
+        "rate": { "type": "number" },
+        "rateType": { "type": "string", "maxLength": 32 },
+        "hireDate": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["Active", "Inactive", "Suspended"] },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "mon": { "type": "boolean" },
+        "tue": { "type": "boolean" },
+        "wed": { "type": "boolean" },
+        "thu": { "type": "boolean" },
+        "fri": { "type": "boolean" },
+        "sat": { "type": "boolean" },
+        "sun": { "type": "boolean" },
+        "payrollMode": { "type": "string", "maxLength": 32 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "empNo", "name", "position", "department", "rate", "rateType", "hireDate", "status", "email", "phone", "mon", "tue", "wed", "thu", "fri", "sat", "sun", "payrollMode", "ownerId", "createdAt", "updatedAt"]
+    },
+    "SuspensionLog": {
+      "title": "Suspension Log",
+      "description": "Employee suspension period record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "empId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "endDate": { "type": "string", "maxLength": 32 },
+        "reason": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "maxLength": 32 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "empId", "startDate", "endDate", "reason", "status", "ownerId", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "Attendance Record",
+      "description": "Daily multi-session employee punch log without embedded image blobs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "empId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeEmail": { "type": "string", "maxLength": 200 },
+        "date": { "type": "string", "maxLength": 32 },
+        "timeIn1": { "type": "string", "maxLength": 16 },
+        "timeOut1": { "type": "string", "maxLength": 16 },
+        "hours1": { "type": "number" },
+        "timeIn2": { "type": "string", "maxLength": 16 },
+        "timeOut2": { "type": "string", "maxLength": 16 },
+        "hours2": { "type": "number" },
+        "timeIn3": { "type": "string", "maxLength": 16 },
+        "timeOut3": { "type": "string", "maxLength": 16 },
+        "hours3": { "type": "number" },
+        "totalHours": { "type": "number" },
+        "status": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "empId", "employeeEmail", "date", "timeIn1", "timeOut1", "hours1", "timeIn2", "timeOut2", "hours2", "timeIn3", "timeOut3", "hours3", "totalHours", "status", "notes", "ownerId", "createdAt", "updatedAt"]
+    },
+    "LeaveRequest": {
+      "title": "Leave Request",
+      "description": "Employee leave request and approval status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "empId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeEmail": { "type": "string", "maxLength": 200 },
+        "type": { "type": "string", "maxLength": 64 },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "endDate": { "type": "string", "maxLength": 32 },
+        "days": { "type": "number" },
+        "reason": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] },
+        "approvedBy": { "type": "string", "maxLength": 200 },
+        "approvedAt": { "type": "string", "maxLength": 64 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "empId", "employeeEmail", "type", "startDate", "endDate", "days", "reason", "status", "approvedBy", "approvedAt", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Loan": {
+      "title": "Loan",
+      "description": "Employee cash advance or loan record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "empId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeEmail": { "type": "string", "maxLength": 200 },
+        "type": { "type": "string", "maxLength": 64 },
+        "amount": { "type": "number" },
+        "balance": { "type": "number" },
+        "installment": { "type": "number" },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["Active", "Paid", "Cancelled"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "empId", "employeeEmail", "type", "amount", "balance", "installment", "startDate", "status", "notes", "ownerId", "createdAt", "updatedAt"]
+    },
+    "PayrollRecord": {
+      "title": "Payroll Record",
+      "description": "Calculated employee payslip for a cutoff period.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "empId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeEmail": { "type": "string", "maxLength": 200 },
+        "periodStart": { "type": "string", "maxLength": 32 },
+        "periodEnd": { "type": "string", "maxLength": 32 },
+        "hours": { "type": "number" },
+        "grossPay": { "type": "number" },
+        "deductions": { "type": "number" },
+        "loanDeduct": { "type": "number" },
+        "netPay": { "type": "number" },
+        "sss": { "type": "number" },
+        "philHealth": { "type": "number" },
+        "pagIbig": { "type": "number" },
+        "status": { "type": "string", "enum": ["Draft", "Approved", "Paid"] },
+        "generatedAt": { "type": "string", "maxLength": 64 },
+        "payslipUrl": { "type": "string", "maxLength": 500 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "empId", "employeeEmail", "periodStart", "periodEnd", "hours", "grossPay", "deductions", "loanDeduct", "netPay", "sss", "philHealth", "pagIbig", "status", "generatedAt", "payslipUrl", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Catalog product item with pricing and stock level.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sku": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 200 },
+        "cost": { "type": "number" },
+        "basePricePct": { "type": "number" },
+        "basePrice": { "type": "number" },
+        "stock": { "type": "number" },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sku", "name", "cost", "basePricePct", "basePrice", "stock", "status", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Sales invoice or quotation with structured line items.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 32 },
+        "type": { "type": "string", "maxLength": 32 },
+        "items": { "type": "array", "description": "Bounded list of sale line items (max 50)." },
+        "total": { "type": "number" },
+        "discount": { "type": "number" },
+        "customer": { "type": "string", "maxLength": 200 },
+        "contact": { "type": "string", "maxLength": 100 },
+        "address": { "type": "string", "maxLength": 300 },
+        "payment": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "maxLength": 32 },
+        "salesperson": { "type": "string", "maxLength": 160 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "date", "type", "items", "total", "discount", "customer", "contact", "address", "payment", "notes", "status", "salesperson", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "HQ or Bodega expense or daily fund entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 32 },
+        "type": { "type": "string", "maxLength": 40 },
+        "category": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 500 },
+        "amount": { "type": "number" },
+        "paidTo": { "type": "string", "maxLength": 160 },
+        "fundAmount": { "type": "number" },
+        "bankTransferred": { "type": "string", "maxLength": 80 },
+        "reporterName": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "batchId": { "type": "string", "maxLength": 64 },
+        "kind": { "type": "string", "enum": ["Expense", "Fund"] },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "date", "type", "category", "description", "amount", "paidTo", "fundAmount", "bankTransferred", "reporterName", "notes", "batchId", "kind", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Company-wide announcement post.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "body": { "type": "string", "maxLength": 4000 },
+        "author": { "type": "string", "maxLength": 160 },
+        "postedAt": { "type": "string", "maxLength": 64 },
+        "pinned": { "type": "boolean" },
+        "mediaUrl": { "type": "string", "maxLength": 500 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "body", "author", "postedAt", "pinned", "mediaUrl", "ownerId", "createdAt", "updatedAt"]
+    },
+    "ForumThread": {
+      "title": "Forum Thread",
+      "description": "Internal workspace discussion thread.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "body": { "type": "string", "maxLength": 4000 },
+        "author": { "type": "string", "maxLength": 160 },
+        "postedAt": { "type": "string", "maxLength": 64 },
+        "pinned": { "type": "boolean" },
+        "mediaUrl": { "type": "string", "maxLength": 500 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "body", "author", "postedAt", "pinned", "mediaUrl", "ownerId", "createdAt", "updatedAt"]
+    },
+    "ForumPost": {
+      "title": "Forum Post",
+      "description": "Reply inside a forum thread.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "threadId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "body": { "type": "string", "maxLength": 3000 },
+        "author": { "type": "string", "maxLength": 160 },
+        "postedAt": { "type": "string", "maxLength": 64 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "threadId", "body", "author", "postedAt", "ownerId", "createdAt"]
+    },
+    "AuditEntry": {
+      "title": "Audit Log Entry",
+      "description": "Append-only security and operations audit event.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "when": { "type": "string", "maxLength": 64 },
+        "email": { "type": "string", "maxLength": 200 },
+        "name": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "maxLength": 32 },
+        "module": { "type": "string", "maxLength": 64 },
+        "action": { "type": "string", "maxLength": 64 },
+        "recordId": { "type": "string", "maxLength": 64 },
+        "details": { "type": "string", "maxLength": 2000 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "when", "email", "name", "role", "module", "action", "recordId", "details", "ownerId", "createdAt"]
+    },
+    "WorkspaceSetting": {
+      "title": "Workspace Setting",
+      "description": "Global pricing configuration and one-time seed sentinel flag.",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "value": { "type": "string", "maxLength": 500 },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["key", "value", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted administrator UIDs."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Workspace user accounts and role assignments (no passwords)."
+    },
+    "/employees/{empId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Employee master records."
+    },
+    "/suspensionLog/{logId}": {
+      "schema": { "$ref": "#/entities/SuspensionLog" },
+      "description": "Employee suspension logs."
+    },
+    "/attendance/{attId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Daily employee punch logs (without embedded selfie blobs)."
+    },
+    "/leaveRequests/{leaveId}": {
+      "schema": { "$ref": "#/entities/LeaveRequest" },
+      "description": "Employee leave requests and approvals."
+    },
+    "/loans/{loanId}": {
+      "schema": { "$ref": "#/entities/Loan" },
+      "description": "Employee loans and cash advances."
+    },
+    "/payroll/{payrollId}": {
+      "schema": { "$ref": "#/entities/PayrollRecord" },
+      "description": "Payroll records and payslip links."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Product catalog and inventory levels."
+    },
+    "/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "Sales invoices and quotations."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "HQ and Bodega expenses and daily funds."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Company-wide announcements."
+    },
+    "/forumThreads/{threadId}": {
+      "schema": { "$ref": "#/entities/ForumThread" },
+      "description": "Internal forum discussion threads."
+    },
+    "/forumPosts/{postId}": {
+      "schema": { "$ref": "#/entities/ForumPost" },
+      "description": "Replies referencing existing forum threads."
+    },
+    "/auditLog/{auditId}": {
+      "schema": { "$ref": "#/entities/AuditEntry" },
+      "description": "Append-only operational audit trail."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSetting" },
+      "description": "Global pricing settings and one-time seed sentinel."
+    }
+  }
+}

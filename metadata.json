@@ -1,0 +1,8 @@
+{
+  "name": "3HC Trading Business System",
+  "description": "Employee Management System and business operations workspace covering HR, attendance, leave, loans, payroll, products, sales, expenses, announcements, forum, reports, and audit logs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

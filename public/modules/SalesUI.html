@@ -1,0 +1,1029 @@
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<style>
+  /* --- SALES DASHBOARD --- */
+  .sl-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; gap: 16px; flex-wrap: wrap; }
+  .sl-title { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
+  
+  /* Filter Toolbar */
+  .sl-filters { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; align-items: center; background: var(--surface-2); padding: 12px; border-radius: var(--r-md); border: 1px solid var(--border-soft); }
+  .sl-filter-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary); padding: 8px 16px; border-radius: var(--r-full); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .sl-filter-btn:hover { background: var(--surface-hover); }
+  .sl-filter-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+  .sl-date-inputs { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text-secondary); }
+  .sl-date-inputs input { margin: 0; padding: 6px 10px; min-height: 36px; width: auto; }
+  .sl-status-select { margin: 0; padding: 6px 30px 6px 12px; min-height: 36px; font-size: 13px; font-weight: 600; border-radius: var(--r-sm); border: 1px solid var(--border); background-color: var(--surface); width: auto; color: var(--text); }
+
+  /* Stats Bar */
+  .sl-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .sl-stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 18px 20px; box-shadow: var(--shadow-xs); }
+  .sl-stat-card.green { border-color: var(--success-border); }
+  .sl-stat-card.orange { border-color: var(--warning-border); }
+  .sl-stat-card.gray { border-color: var(--border-strong); }
+  
+  .sl-stat-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.05em; }
+  .sl-stat-val { font-size: 26px; font-weight: 800; color: var(--text); line-height: 1.2; margin-top: 8px; }
+  
+  /* Chart Panel */
+  .sl-chart-panel { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--r-md); padding: 20px; margin-bottom: 24px; box-shadow: var(--shadow-sm); }
+  .sl-chart-container { position: relative; height: 250px; width: 100%; }
+
+  /* Main Table */
+  .sl-table-panel { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--r-md); box-shadow: var(--shadow-sm); overflow: visible; }
+  .sl-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; overflow-y: visible; }
+  .sl-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .sl-table th { padding: 14px 16px; text-align: left; font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border-soft); background: var(--surface-2); }
+  .sl-table td { padding: 14px 16px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; position: relative; }
+  .sl-table tr:hover td { background: var(--surface-hover); }
+  .sl-table tr:last-child td { border-bottom: none; }
+
+  /* 3-Dot Menu Dropdown */
+  .menu-wrapper { position: relative; display: inline-block; text-align: left; }
+  .menu-btn { background: transparent; border: none; color: var(--text-secondary); font-size: 24px; padding: 0 8px; cursor: pointer; border-radius: var(--r-sm); line-height: 1; transition: background 0.2s; height: 32px; display: flex; align-items: center; justify-content: center; }
+  .menu-btn:hover { background: var(--border-soft); color: var(--text); }
+  .menu-content { display: none; position: absolute; right: 100%; top: 0; background: var(--surface); min-width: 140px; box-shadow: var(--shadow-lg); border: 1px solid var(--border); border-radius: var(--r-sm); z-index: 99999; margin-right: 8px; flex-direction: column; }
+  .menu-content.show { display: flex; }
+  .menu-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; font-size: 13px; color: var(--text); cursor: pointer; border-bottom: 1px solid var(--border-soft); transition: background 0.15s; text-decoration: none; font-weight: 500; }
+  .menu-item:last-child { border-bottom: none; }
+  .menu-item:hover { background: var(--surface-hover); }
+  .menu-item svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .menu-item.convert { color: var(--success); }
+  .menu-item.convert svg { stroke: var(--success); }
+  .menu-item.delete { color: var(--danger); }
+  .menu-item.delete svg { stroke: var(--danger); }
+
+  /* --- REDESIGNED POS MODAL --- */
+  .pos-modal { max-width: 1200px !important; width: 96% !important; padding: 0 !important; overflow: hidden !important; display: flex; flex-direction: column; height: 90vh; max-height: 90vh; }
+  .pos-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--surface); flex-wrap: wrap; gap: 16px; flex-shrink: 0; }
+  .pos-header h3 { margin: 0; font-size: 20px; font-weight: 700; }
+  .pos-body { display: flex; flex: 1; overflow: hidden; background: var(--surface-2); }
+  .pos-main-area { flex: 1; display: grid; grid-template-rows: auto 1fr; padding: 20px; gap: 16px; overflow: hidden; }
+  
+  .pos-search-box { background: var(--surface); padding: 16px; border-radius: var(--r-md); box-shadow: var(--shadow-xs); border: 1px solid var(--border-soft); display: flex; flex-direction: column; height: 180px; }
+  .pos-product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; overflow-y: auto; padding-right: 4px; }
+  .pos-prod-card { background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: var(--r-sm); padding: 12px; cursor: pointer; transition: all 0.2s; }
+  .pos-prod-card:hover { background: var(--surface); border-color: var(--primary); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+  .pos-prod-name { font-weight: 600; font-size: 13px; color: var(--text); line-height: 1.3; margin-bottom: 4px; }
+  .pos-prod-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); }
+
+  .pos-cart-panel { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--r-md); box-shadow: var(--shadow-xs); display: flex; flex-direction: column; overflow: hidden; }
+  .pos-cart-scroll { overflow-y: auto; flex: 1; }
+  .pos-cart-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+  .pos-cart-table th { background: var(--surface-2); padding: 12px 16px; font-size: 11px; text-transform: uppercase; color: var(--text-secondary); font-weight: 700; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+  .pos-cart-table td { padding: 12px 16px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+
+  .qty-group { display: inline-flex; align-items: center; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; }
+  .qty-btn { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; background: transparent !important; border: none !important; color: var(--text) !important; font-size: 16px; padding: 0 !important; margin: 0 !important; min-height: 0 !important; cursor: pointer; }
+  .qty-btn:hover { background: var(--border-soft) !important; }
+  .qty-input { width: 40px !important; height: 28px !important; border: none !important; border-radius: 0 !important; text-align: center; font-weight: 600; font-size: 13px; padding: 0 !important; margin: 0 !important; background: transparent !important; -moz-appearance: textfield; }
+  .qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .price-input { width: 80px !important; height: 32px !important; padding: 0 8px !important; text-align: right; font-weight: 600; font-size: 13px; border-radius: var(--r-sm) !important; margin: 0 !important; border: 1px solid var(--border) !important; }
+  
+  .pos-sidebar { width: 340px; background: var(--surface); border-left: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; overflow-y: auto; gap: 20px; flex-shrink: 0; }
+  .pos-section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; color: var(--text-secondary); margin-bottom: 12px; border-bottom: 1px solid var(--border-soft); padding-bottom: 8px; }
+  .pos-adjust-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .pos-adjust-label { font-size: 13px; font-weight: 600; color: var(--text); }
+  .pos-adjust-input-group { display: flex; align-items: center; width: 120px; border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; background: var(--surface); }
+  .pos-adjust-input-group select { width: 40px; height: 32px; border: none; border-right: 1px solid var(--border); border-radius: 0; padding: 0 8px; background: var(--surface-2); font-weight: 600; margin: 0; }
+  .pos-adjust-input-group input { width: 80px; height: 32px; border: none; border-radius: 0; padding: 0 8px; text-align: right; margin: 0; font-weight: 600; }
+  .pos-summary { background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: var(--r-sm); padding: 16px; }
+  .pos-summary-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+  .pos-summary-row.total { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); font-size: 18px; font-weight: 800; color: var(--success); margin-bottom: 0; }
+  .pos-footer { padding: 20px 24px; border-top: 1px solid var(--border); background: var(--surface); display: flex; justify-content: flex-end; gap: 12px; flex-shrink: 0; }
+  .pos-footer button { padding: 10px 24px; font-size: 14px; min-height: 44px; border-radius: var(--r-sm); }
+
+  @media (max-width: 1024px) {
+    .pos-body { flex-direction: column; }
+    .pos-sidebar { width: 100%; border-left: none; border-top: 1px solid var(--border); }
+  }
+
+  .invoice-paper { background: #fff; color: #111; padding: 40px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); width: 100%; max-width: 800px; margin: 40px auto; }
+  .inv-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #eee; padding-bottom: 20px; margin-bottom: 30px; }
+  .inv-brand { display: flex; align-items: center; gap: 16px; }
+  .inv-logo { width: 80px; height: 80px; object-fit: contain; }
+  .inv-company-name { font-size: 26px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; margin: 0; color: #000; }
+  .inv-company-details { font-size: 12px; color: #555; line-height: 1.5; margin-top: 6px; }
+  .inv-doc-title { text-align: right; }
+  .inv-doc-title h2 { font-size: 36px; font-weight: 900; color: #000; margin: 0 0 10px 0; letter-spacing: 2px; text-transform: uppercase; }
+  .inv-doc-meta { font-size: 13px; color: #333; line-height: 1.6; }
+  .inv-doc-meta b { color: #000; }
+  .inv-customer-box { background: #f9f9f9; padding: 20px; border-radius: 6px; margin-bottom: 30px; border: 1px solid #eee; }
+  .inv-customer-title { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #777; margin-bottom: 8px; letter-spacing: 1px; }
+  .inv-customer-name { font-size: 16px; font-weight: 700; color: #000; margin-bottom: 4px; }
+  .inv-customer-details { font-size: 13px; color: #444; line-height: 1.5; }
+  .inv-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 30px; }
+  .inv-table th { background: #f4f4f4; border-bottom: 2px solid #ddd; border-top: 2px solid #ddd; padding: 12px; text-align: left; font-weight: 800; color: #333; text-transform: uppercase; font-size: 11px; }
+  .inv-table td { padding: 12px; border-bottom: 1px solid #eee; color: #222; vertical-align: middle; }
+  .inv-table td:last-child, .inv-table th:last-child { text-align: right; }
+  .inv-table td:nth-child(3), .inv-table th:nth-child(3) { text-align: right; }
+  .inv-table td:nth-child(2), .inv-table th:nth-child(2) { text-align: center; width: 80px; }
+  .inv-totals { width: 350px; float: right; margin-bottom: 40px; }
+  .inv-total-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; color: #444; border-bottom: 1px dashed #ddd; }
+  .inv-total-row.grand-total { border-bottom: none; border-top: 2px solid #000; border-bottom: 2px solid #000; font-size: 20px; font-weight: 900; color: #000; margin-top: 10px; padding: 12px 0; }
+  .inv-footer { clear: both; margin-top: 60px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .inv-terms { font-size: 11px; color: #777; max-width: 400px; line-height: 1.5; }
+  .inv-signature { text-align: center; width: 250px; }
+  .inv-signature-name { font-size: 13px; font-weight: 700; color: #000; height: 20px; margin-bottom: 4px; display: flex; align-items: flex-end; justify-content: center; }
+  .inv-signature-line { border-bottom: 1px solid #000; height: 1px; margin-bottom: 8px; }
+  .inv-signature-label { font-size: 12px; font-weight: 700; color: #000; }
+
+  @media print {
+    body { background: #fff !important; margin: 0; padding: 0; }
+    body * { visibility: hidden; }
+    #slReceiptModal { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; padding: 0 !important; margin: 0 !important; background: transparent !important; overflow: visible !important; display: block !important; }
+    #slReceiptModal * { visibility: visible; }
+    .invoice-paper { box-shadow: none !important; max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; border: none !important; }
+    .modal-actions, .no-print { display: none !important; }
+    @page { margin: 15mm; size: auto; }
+  }
+</style>
+
+<div class="card" style="padding: 28px;">
+  <div class="sl-header">
+    <div>
+      <h2 class="sl-title">Sales & Transactions</h2>
+      <p class="sl-subtitle" style="font-size:13px; color:var(--text-secondary); margin-top:4px;">Monitor revenue and create new checkouts.</p>
+    </div>
+    <button onclick="slNew()" class="primary" style="padding: 12px 24px; font-size: 14px; border-radius: var(--r-sm); box-shadow: var(--shadow-sm);">+ New Transaction</button>
+  </div>
+
+  <!-- FILTER TOOLBAR -->
+  <div class="sl-filters">
+    <button class="sl-filter-btn active" data-filter="today" onclick="slSetDateFilter('today')">Today</button>
+    <button class="sl-filter-btn" data-filter="yesterday" onclick="slSetDateFilter('yesterday')">Yesterday</button>
+    <button class="sl-filter-btn" data-filter="7days" onclick="slSetDateFilter('7days')">7 Days</button>
+    <button class="sl-filter-btn" data-filter="30days" onclick="slSetDateFilter('30days')">30 Days</button>
+    <button class="sl-filter-btn" data-filter="all" onclick="slSetDateFilter('all')">All Time</button>
+    
+    <div style="margin-left: 10px; border-left: 1px solid var(--border); height: 24px;"></div>
+    
+    <select id="slFilterStatus" class="sl-status-select" onchange="slRender(); slUpdateDashboard();">
+      <option value="All">All Statuses</option>
+      <option value="Paid">Paid</option>
+      <option value="Pending">Pending</option>
+      <option value="Expired">Expired</option>
+      <option value="Converted">Converted</option>
+    </select>
+
+    <div class="sl-date-inputs">
+      <input type="date" id="slFilterFrom" onchange="slSetDateFilter('custom')" style="margin:0;">
+      <span>to</span>
+      <input type="date" id="slFilterTo" onchange="slSetDateFilter('custom')" style="margin:0;">
+    </div>
+    
+    <input id="slSearch" placeholder="Search..." oninput="slDebounceRender()" style="flex:1; max-width: 250px; min-height:36px; padding:6px 14px; border-radius:var(--r-sm); border:1px solid var(--border); font-size:13px; margin-left: auto;">
+  </div>
+
+  <!-- DYNAMIC STATS BAR -->
+  <div class="sl-stats">
+    <div class="sl-stat-card green">
+      <div class="sl-stat-lbl">Total Revenue (Paid Only)</div>
+      <div class="sl-stat-val" id="slStatRevenue">₱0.00</div>
+    </div>
+    <div class="sl-stat-card orange">
+      <div class="sl-stat-lbl">Pending Quotations</div>
+      <div class="sl-stat-val" id="slStatPending">0</div>
+    </div>
+    <div class="sl-stat-card">
+      <div class="sl-stat-lbl">Total Transactions</div>
+      <div class="sl-stat-val" id="slStatTotal">0</div>
+    </div>
+    <div class="sl-stat-card gray">
+      <div class="sl-stat-lbl">Avg. Order Value</div>
+      <div class="sl-stat-val" id="slStatAvg">₱0.00</div>
+    </div>
+  </div>
+  
+  <div class="sl-chart-panel">
+    <h3 style="margin:0 0 16px 0; font-size:14px; font-weight:700; color:var(--text);">Revenue Trend (Paid Only)</h3>
+    <div class="sl-chart-container"><canvas id="slChart"></canvas></div>
+  </div>
+
+  <div id="slLoading" class="loading">Loading sales data…</div>
+  
+  <div class="sl-table-panel" id="slTableWrap" style="display:none">
+    <div class="sl-table-wrap">
+      <table class="sl-table">
+        <thead>
+          <tr>
+            <th>Date</th><th>Type</th><th>Status</th><th>Items</th><th>Total</th><th>Customer</th><th>Salesperson</th><th style="text-align:right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="slTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- REDESIGNED POS Modal -->
+<div id="slModal" class="modal hidden">
+  <div class="modal-box pos-modal">
+    
+    <!-- Header -->
+    <div class="pos-header">
+      <h3>New Transaction</h3>
+      <div style="display:flex; gap:12px; align-items:center;">
+        <select id="sl_Type" onchange="slTypeChanged()" style="margin:0; min-height:40px; padding:6px 12px; font-size:14px; font-weight:600; border-radius:var(--r-sm); border:1px solid var(--border);">
+          <option value="Invoice">Invoice</option>
+          <option value="Quotation">Quotation</option>
+        </select>
+        <input id="sl_Date" type="date" style="margin:0; min-height:40px; padding:6px 12px; font-size:14px; border-radius:var(--r-sm); border:1px solid var(--border);">
+      </div>
+    </div>
+
+    <!-- Body -->
+    <div class="pos-body">
+      
+      <!-- Left: Products & Cart -->
+      <div class="pos-main-area">
+        
+        <!-- Search -->
+        <div class="pos-search-box">
+          <input id="sl_ProductSearch" placeholder="Search by SKU or Name..." oninput="slFilterProducts()" autocomplete="off" style="margin:0; min-height:44px; font-size:14px; border-radius:var(--r-sm); width:100%;">
+          <div class="pos-product-grid" id="slProductList">
+            <div style="grid-column:1/-1; padding:20px; text-align:center; color:var(--text-tertiary); font-size:13px;">Type to search...</div>
+          </div>
+        </div>
+
+        <!-- Cart -->
+        <div class="pos-cart-panel">
+          <div class="pos-cart-scroll">
+            <table class="pos-cart-table">
+              <thead>
+                <tr>
+                  <th style="width:45%">Item Description</th>
+                  <th style="text-align:center; width:120px;">Qty</th>
+                  <th style="text-align:right; width:100px;">Price</th>
+                  <th style="text-align:right; width:100px;">Total</th>
+                  <th style="width:40px;"></th>
+                </tr>
+              </thead>
+              <tbody id="posCartBody">
+                <tr><td colspan="5" style="text-align:center; color:var(--text-tertiary); padding:40px;">No items added.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right: Sidebar -->
+      <div class="pos-sidebar">
+        
+        <!-- Pricing Adjustments -->
+        <div>
+          <div class="pos-section-title">Pricing Adjustments</div>
+          <div class="pos-adjust-row">
+            <span class="pos-adjust-label">Markup (%)</span>
+            <div class="pos-adjust-input-group">
+              <input id="sl_Markup" type="number" min="0" step="1" value="0" oninput="applyMarkup()" style="width:100%; border:none;">
+            </div>
+          </div>
+          <div class="pos-adjust-row">
+            <span class="pos-adjust-label">Discount</span>
+            <div class="pos-adjust-input-group">
+              <select id="sl_DiscountType" onchange="updateGrandTotal()">
+                <option value="fixed">₱</option>
+                <option value="percent">%</option>
+              </select>
+              <input id="sl_Discount" type="number" min="0" step="0.01" value="0" oninput="updateGrandTotal()" style="color:var(--danger);">
+            </div>
+          </div>
+        </div>
+
+        <!-- Financial Summary -->
+        <div>
+          <div class="pos-section-title">Summary</div>
+          <div class="pos-summary">
+            <div class="pos-summary-row"><span>Subtotal</span><span id="sl_SubTotalText">₱0.00</span></div>
+            <div class="pos-summary-row"><span>Total Item Cost</span><span id="sl_ProfitCost">₱0.00</span></div>
+            <div class="pos-summary-row"><span>Discount Applied</span><span id="sl_ProfitDiscount" style="color:var(--danger);">- ₱0.00</span></div>
+            <div class="pos-summary-row"><span>Estimated Profit</span><span id="sl_ProfitFinal" style="font-weight:700; color:var(--success);">₱0.00</span></div>
+            <div class="pos-summary-row total"><span>Grand Total</span><span id="sl_GrandTotal">₱0.00</span></div>
+          </div>
+        </div>
+
+        <!-- Customer Details -->
+        <div>
+          <div class="pos-section-title">Customer Details</div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <input id="sl_Customer" placeholder="Customer Name">
+            <input id="sl_Contact" placeholder="Contact Number">
+            <input id="sl_Address" placeholder="Address">
+            <select id="sl_Payment">
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="GCash / E-Wallet">GCash / E-Wallet</option>
+              <option value="Credit Card">Credit Card</option>
+              <option value="Check">Check</option>
+            </select>
+            <input id="sl_Notes" placeholder="Notes / Remarks">
+          </div>
+        </div>
+
+        <!-- Quotation Only Fields -->
+        <div id="sl_QuotationWrap" style="display:none; flex-direction:column; gap:10px;">
+          <div class="pos-section-title" style="color:var(--primary); border-color:var(--primary-soft);">Quotation Settings</div>
+          <div>
+            <label style="margin:0 0 4px 0; font-size:11px; font-weight:700; color:var(--text-secondary);">Order Status</label>
+            <select id="sl_Status">
+              <option value="Pending" selected>Pending</option>
+              <option value="Paid">Paid</option>
+              <option value="Expired">Expired</option>
+            </select>
+          </div>
+          <div>
+            <label style="margin:0 0 4px 0; font-size:11px; font-weight:700; color:var(--text-secondary);">Validity</label>
+            <select id="sl_Validity">
+              <option value="0">0 Days</option>
+              <option value="3">3 Days</option>
+              <option value="7">7 Days</option>
+              <option value="15">15 Days</option>
+              <option value="30" selected>30 Days</option>
+            </select>
+          </div>
+          <div>
+            <label style="margin:0 0 4px 0; font-size:11px; font-weight:700; color:var(--text-secondary);">Prepared By</label>
+            <input id="sl_PreparedBy" placeholder="Name">
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="pos-footer">
+      <button class="gray" onclick="slClose()">Cancel</button>
+      <button class="primary" id="slSaveBtn" onclick="slSave()">Save Transaction</button>
+    </div>
+    
+  </div>
+</div>
+
+<!-- Invoice/Quotation Print Modal -->
+<div id="slReceiptModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 999999; padding: 20px; overflow-y: auto;">
+  <div class="invoice-paper">
+    <div class="inv-header">
+      <div class="inv-brand">
+        <img src="" id="invLogo" class="inv-logo" alt="3HC Logo">
+        <div>
+          <h1 class="inv-company-name">3HC Trading</h1>
+          <div class="inv-company-details">
+            5 Vicente Cordero Street, Marulas, Valenzuela City<br>
+            Metro Manila, Philippines 1441<br>
+            Phone: +639505474285 / +639604701527<br>
+            Email: 3hcdvx@gmail.com
+          </div>
+        </div>
+      </div>
+      <div class="inv-doc-title">
+        <h2 id="inv_DocType">QUOTATION</h2>
+        <div class="inv-doc-meta">
+          <b>Ref No:</b> <span id="inv_ID"></span><br>
+          <b>Date:</b> <span id="inv_Date"></span><br>
+          <span id="inv_ValidityRow" style="display:none"><b>Valid Until:</b> <span id="inv_ValidUntil"></span><br></span>
+          <b>Payment:</b> <span id="inv_Payment"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="inv-customer-box">
+      <div class="inv-customer-title">Prepared For</div>
+      <div class="inv-customer-name" id="inv_Customer"></div>
+      <div class="inv-customer-details">
+        <span id="inv_Contact"></span><br>
+        <span id="inv_Address"></span>
+      </div>
+    </div>
+    
+    <table class="inv-table">
+      <thead>
+        <tr>
+          <th>Item Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th>
+        </tr>
+      </thead>
+      <tbody id="inv_Items"></tbody>
+    </table>
+    
+    <div class="inv-totals">
+      <div class="inv-total-row"><span>Subtotal</span><span id="inv_Subtotal"></span></div>
+      <div class="inv-total-row" id="inv_DiscountRow"><span>Discount</span><span id="inv_Discount"></span></div>
+      <div class="inv-total-row grand-total"><span>TOTAL</span><span id="inv_FinalTotal"></span></div>
+    </div>
+    
+    <div class="inv-footer">
+      <div class="inv-terms" id="inv_TermsBox">
+        <b id="inv_TermsTitle">Terms & Conditions:</b><br>
+        <span id="inv_Notes">Prices are valid for 30 days. Please make checks payable to 3HC Trading.</span>
+      </div>
+      <div class="inv-signature" id="inv_SignatureBox">
+        <div class="inv-signature-name" id="inv_PreparedByName"></div>
+        <div class="inv-signature-line"></div>
+        <div class="inv-signature-label" id="inv_SignatureLabel">Authorized Signature</div>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-top:40px; border-top: 1px solid #ddd; padding-top: 20px;" class="modal-actions no-print">
+      <button class="gray" onclick="document.getElementById('slReceiptModal').style.display = 'none'" style="flex:1; background:#eee; color:#333; border:none; padding:12px; font-weight:bold; border-radius:4px; cursor:pointer;">Close</button>
+      <button class="primary" onclick="window.print()" style="flex:1; background:#1d4ed8; color:#fff; border:none; padding:12px; font-weight:600; border-radius:8px; cursor:pointer;">Print Document</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+  let slData = [], slProducts = [], posCart = []; 
+  let slChartInstance = null, debounceTimer = null;
+  let currentDateFilter = 'all', customFromDate = '', customToDate = '';
+  let pendingQuotationID = null; 
+
+  const LOGO_FILE_ID = "1pTylkvfXKXLGc8IwxxXjlIqCWrqZkNWa";
+  const LOGO_URL = "https://drive.google.com/thumbnail?id=" + LOGO_FILE_ID + "&sz=w500";
+
+  window.__moduleCleanups = window.__moduleCleanups || [];
+  window.__moduleCleanups.push(function() {
+    if (slChartInstance) { slChartInstance.destroy(); slChartInstance = null; }
+  });
+
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.menu-wrapper')) {
+      document.querySelectorAll('.menu-content').forEach(m => m.classList.remove('show'));
+    }
+  });
+
+  function toggleMenu(e, id) {
+    e.stopPropagation();
+    document.querySelectorAll('.menu-content').forEach(m => {
+      if (m.id !== 'menu_' + id) m.classList.remove('show');
+    });
+    document.getElementById('menu_' + id).classList.toggle('show');
+  }
+
+  function slDebounceRender() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(function() { slRender(); slUpdateDashboard(); }, 200);
+  }
+
+  function fmtDate(d) { return d ? String(d).slice(0, 10) : ''; }
+  function fmtMoney(v) { return '₱' + Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function getTodayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  function initPage() {
+    google.script.run.withSuccessHandler(function(prods) {
+      slProducts = (prods || []).filter(p => p.Status !== 'Inactive').map(p => ({
+        ID: String(p.ID || p.SKU || Math.random()), SKU: String(p.SKU || 'N/A'), Name: String(p.Name || ''), Cost: Number(p.Cost) || 0, FinalPrice: Number(p.FinalPrice) || 0
+      }));
+      google.script.run.withSuccessHandler(function(rows) {
+        slData = rows || [];
+        document.getElementById('slLoading').style.display = 'none';
+        document.getElementById('slTableWrap').style.display = 'block';
+        slSetDateFilter('all');
+      }).sales_list();
+    }).product_list_lite();
+  }
+
+  function slSetDateFilter(filterType) {
+    currentDateFilter = filterType;
+    document.querySelectorAll('.sl-filter-btn').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-filter') === filterType));
+    if (filterType === 'custom') {
+      customFromDate = document.getElementById('slFilterFrom').value;
+      customToDate = document.getElementById('slFilterTo').value;
+    } else {
+      document.getElementById('slFilterFrom').value = ''; document.getElementById('slFilterTo').value = '';
+      customFromDate = ''; customToDate = '';
+    }
+    slRender(); slUpdateDashboard();
+  }
+
+  function getFilteredData() {
+    let filtered = slData; const todayStr = getTodayStr();
+    if (currentDateFilter === 'today') filtered = filtered.filter(s => String(s.Date).slice(0,10) === todayStr);
+    else if (currentDateFilter === 'yesterday') {
+      const d = new Date(); d.setDate(d.getDate() - 1);
+      const yestStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      filtered = filtered.filter(s => String(s.Date).slice(0,10) === yestStr);
+    } else if (currentDateFilter === '7days') {
+      const d = new Date(); d.setDate(d.getDate() - 6);
+      const past7Str = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      filtered = filtered.filter(s => String(s.Date).slice(0,10) >= past7Str && String(s.Date).slice(0,10) <= todayStr);
+    } else if (currentDateFilter === '30days') {
+      const d = new Date(); d.setDate(d.getDate() - 29);
+      const past30Str = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      filtered = filtered.filter(s => String(s.Date).slice(0,10) >= past30Str && String(s.Date).slice(0,10) <= todayStr);
+    } else if (currentDateFilter === 'custom') {
+      if (customFromDate && customToDate) filtered = filtered.filter(s => String(s.Date).slice(0,10) >= customFromDate && String(s.Date).slice(0,10) <= customToDate);
+      else if (customFromDate) filtered = filtered.filter(s => String(s.Date).slice(0,10) >= customFromDate);
+      else if (customToDate) filtered = filtered.filter(s => String(s.Date).slice(0,10) <= customToDate);
+    }
+    const statusFilter = document.getElementById('slFilterStatus').value;
+    if (statusFilter !== 'All') filtered = filtered.filter(s => getSaleStatus(s) === statusFilter);
+    const q = document.getElementById('slSearch').value.toLowerCase();
+    if (q) filtered = filtered.filter(s => JSON.stringify(s).toLowerCase().indexOf(q) > -1);
+    return filtered.sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
+  }
+
+  function getSaleStatus(s) {
+    if (s.Status && String(s.Status).trim()) return s.Status.trim();
+    if (s.Type === 'Quotation') return 'Pending';
+    return 'Paid';
+  }
+
+  function slUpdateDashboard() {
+    const data = getFilteredData();
+    let totalRev = 0, pendingCount = 0, totalTxns = data.length;
+    
+    data.forEach(s => {
+      const status = getSaleStatus(s);
+      if (status === 'Paid') totalRev += Number(s.Total || 0);
+      if (status === 'Pending') pendingCount++;
+    });
+
+    document.getElementById('slStatRevenue').textContent = fmtMoney(totalRev);
+    document.getElementById('slStatPending').textContent = pendingCount;
+    document.getElementById('slStatTotal').textContent = totalTxns;
+    document.getElementById('slStatAvg').textContent = fmtMoney(totalTxns > 0 ? (totalRev / totalTxns) : 0);
+
+    const chartData = {};
+    data.forEach(s => {
+      if (getSaleStatus(s) === 'Paid') {
+        const dStr = String(s.Date).slice(0, 10);
+        chartData[dStr] = (chartData[dStr] || 0) + Number(s.Total || 0);
+      }
+    });
+
+    const sortedDates = Object.keys(chartData).sort();
+    const labels = sortedDates.map(d => { const parts = d.split('-'); return parts[1] + '/' + parts[2]; });
+    renderChart(labels, sortedDates.map(d => chartData[d]));
+  }
+
+  function renderChart(labels, dataValues) {
+    var ctx = document.getElementById('slChart');
+    if (!ctx) return;
+    if (slChartInstance) { try { slChartInstance.destroy(); } catch (e) {} slChartInstance = null; }
+    if (!window.Chart) return;
+    if (typeof window.applyChartDefaults === 'function') window.applyChartDefaults();
+    if (labels.length === 0) { labels = [getTodayStr()]; dataValues = [0]; }
+
+    var t = typeof window.getChartTheme === 'function' ? window.getChartTheme() : {
+      font: "'DM Sans', sans-serif", textMuted: '#4b5563', grid: 'rgba(17,24,39,0.06)',
+      surface: '#ffffff', primary: '#1e40af'
+    };
+    var fill = typeof window.makeAreaGradient === 'function' ? window.makeAreaGradient(ctx, t.primary, 0.22) : t.primary + '22';
+
+    slChartInstance = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Revenue',
+          data: dataValues,
+          borderColor: t.primary,
+          backgroundColor: fill,
+          borderWidth: 2.25,
+          fill: true,
+          tension: 0.36,
+          pointRadius: 3,
+          pointHoverRadius: 5,
+          pointBackgroundColor: t.surface,
+          pointBorderColor: t.primary,
+          pointBorderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(c) {
+                return ' Revenue: ₱' + Number(c.parsed.y || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+              }
+            }
+          }
+        },
+        scales: {
+          y: { beginAtZero: true, border: { display: false }, ticks: { color: t.textMuted, font: { size: 11, family: t.font }, callback: function(v) { return '₱' + (window.fmtCompactNum ? window.fmtCompactNum(v) : v); } }, grid: { color: t.grid } },
+          x: { border: { display: false }, ticks: { color: t.textMuted, font: { size: 11, family: t.font } }, grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  function slRender() {
+    var tb = document.getElementById('slTbody');
+    if (!tb) return;
+    tb.innerHTML = '';
+    var filtered = getFilteredData();
+
+    if (!filtered.length) {
+      tb.innerHTML = '<tr><td colspan="8" class="empty-state" style="text-align:center; padding:20px; color:var(--text-tertiary)">No transactions found matching your filters.</td></tr>';
+      return;
+    }
+
+    filtered.forEach(function(s) {
+      var itemsHtml = '—';
+      if (s.ItemsJSON) {
+        try { var parsed = JSON.parse(s.ItemsJSON); itemsHtml = parsed.map(i => i.qty + 'x ' + i.name).join('<br>'); } catch(e) {}
+      }
+      
+      var isQuotation = (s.Type || '').toLowerCase().indexOf('quotation') > -1;
+      var typeBadge = isQuotation ? 'badge Pending' : 'badge Approved';
+      var statusText = getSaleStatus(s);
+      var statusBadgeClass = 'badge Pending';
+      if (statusText === 'Paid') statusBadgeClass = 'badge Approved';
+      if (statusText === 'Expired') statusBadgeClass = 'badge Rejected';
+      if (statusText === 'Converted') statusBadgeClass = 'badge Active'; 
+
+      var safeJson = encodeURIComponent(btoa(JSON.stringify(s)));
+      var convertBtn = isQuotation && statusText === 'Pending' ? `<a class="menu-item convert" onclick="slConvertQuotation('${safeJson}')"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg> Convert</a>` : '';
+      var printBtn = `<a class="menu-item" onclick="slPrint('${safeJson}')"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg> Print</a>`;
+      var delBtn = `<a class="menu-item delete" onclick="slDel('${s.ID}')"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg> Delete</a>`;
+
+      var tr = document.createElement('tr');
+      tr.innerHTML = 
+        '<td>' + fmtDate(s.Date) + '</td>' +
+        '<td><span class="' + typeBadge + '">' + (s.Type || 'Invoice') + '</span></td>' +
+        '<td><span class="' + statusBadgeClass + '">' + statusText + '</span></td>' +
+        '<td style="font-size:12px; color:var(--text-secondary);">' + itemsHtml + '</td>' +
+        '<td style="font-weight:700; color:var(--success)">' + fmtMoney(s.Total) + '</td>' +
+        '<td>' + (s.Customer || '—') + '</td>' +
+        '<td style="font-weight:500; color:var(--text);">' + (s.Salesperson || '—') + '</td>' +
+        '<td style="text-align:right; white-space:nowrap">' +
+          '<div class="menu-wrapper"><button class="menu-btn" onclick="toggleMenu(event, \'' + s.ID + '\')">&#8942;</button>' +
+          '<div class="menu-content" id="menu_' + s.ID + '">' + convertBtn + printBtn + delBtn + '</div></div>' +
+        '</td>';
+      tb.appendChild(tr);
+    });
+  }
+
+  function slTypeChanged() {
+    var isQuotation = document.getElementById('sl_Type').value === 'Quotation';
+    var qWrap = document.getElementById('sl_QuotationWrap');
+    if (isQuotation) {
+      qWrap.style.display = 'flex';
+    } else {
+      qWrap.style.display = 'none';
+      pendingQuotationID = null; 
+    }
+  }
+
+  function slNew() {
+    document.getElementById('sl_Date').value = getTodayStr();
+    document.getElementById('sl_Type').value = 'Invoice';
+    document.getElementById('sl_ProductSearch').value = '';
+    document.getElementById('sl_Customer').value = '';
+    document.getElementById('sl_Contact').value = '';
+    document.getElementById('sl_Address').value = '';
+    document.getElementById('sl_Payment').value = 'Cash';
+    document.getElementById('sl_Notes').value = '';
+    document.getElementById('sl_Discount').value = '0';
+    document.getElementById('sl_DiscountType').value = 'fixed';
+    document.getElementById('sl_Markup').value = '0';
+    document.getElementById('sl_Validity').value = '30';
+    document.getElementById('sl_PreparedBy').value = '';
+    document.getElementById('sl_Status').value = 'Pending';
+    pendingQuotationID = null; 
+
+    slTypeChanged();
+    posCart = [];
+    slFilterProducts();
+    renderCart();
+    document.getElementById('slModal').classList.remove('hidden');
+  }
+
+  function slConvertQuotation(safeJson) {
+    var rec;
+    try { rec = JSON.parse(atob(decodeURIComponent(safeJson))); } catch (e) { return alert("Error loading quotation data."); }
+    
+    slNew(); 
+    document.getElementById('sl_Type').value = 'Invoice';
+    document.getElementById('sl_Customer').value = rec.Customer || '';
+    document.getElementById('sl_Contact').value = rec.Contact || '';
+    document.getElementById('sl_Address').value = rec.Address || '';
+    document.getElementById('sl_Payment').value = rec.Payment || 'Cash';
+    
+    if (rec.ItemsJSON) { try { posCart = JSON.parse(rec.ItemsJSON); renderCart(); } catch(e) {} }
+    slTypeChanged();
+
+    var internalNotes = {};
+    var userNotes = rec.Notes || '';
+    if (userNotes.startsWith('{')) { try { internalNotes = JSON.parse(userNotes); document.getElementById('sl_Notes').value = internalNotes.UserNotes || ''; } catch(e) {} }
+    
+    pendingQuotationID = rec.ID;
+    showToast('Quotation loaded. Save as Invoice to convert.', 'success');
+  }
+
+  function slFilterProducts() {
+    var q = document.getElementById('sl_ProductSearch').value.toLowerCase().trim();
+    var listBox = document.getElementById('slProductList');
+    
+    if (!q) { listBox.innerHTML = '<div style="grid-column:1/-1; padding:20px; font-size:13px; color:var(--text-tertiary); text-align:center;">Type to search...</div>'; return; }
+
+    var matches = slProducts.filter(p => String(p.SKU || '').toLowerCase().indexOf(q) > -1 || String(p.Name || '').toLowerCase().indexOf(q) > -1);
+
+    if (!matches.length) { listBox.innerHTML = '<div style="grid-column:1/-1; padding:20px; font-size:13px; color:var(--text-tertiary); text-align:center;">No products found.</div>'; return; }
+
+    listBox.innerHTML = matches.map(p => `
+      <div class="pos-prod-card" onclick="slAddToCartById('${p.ID}')">
+        <div class="pos-prod-name">${p.Name}</div>
+        <div class="pos-prod-meta"><span>SKU: ${p.SKU || '—'}</span><span style="font-weight:700">Cost: ${fmtMoney(p.Cost)}</span></div>
+      </div>
+    `).join('');
+  }
+
+  function slAddToCartById(id) {
+    var p = slProducts.find(x => String(x.ID) === String(id));
+    if (!p) return;
+    var existingIndex = posCart.findIndex(x => x.id === p.ID);
+    if (existingIndex !== -1) {
+      posCart[existingIndex].qty += 1;
+      posCart[existingIndex].total = posCart[existingIndex].qty * posCart[existingIndex].price;
+    } else {
+      posCart.push({ id: p.ID, sku: p.SKU, name: p.Name, baseCost: Number(p.Cost), price: Number(p.Cost), qty: 1, total: Number(p.Cost) });
+    }
+    applyMarkup(true); renderCart(); 
+
+    document.getElementById('sl_ProductSearch').value = '';
+    slFilterProducts();
+  }
+
+  function applyMarkup(skipRender) {
+    var markup = Number(document.getElementById('sl_Markup').value) || 0;
+    posCart.forEach(item => {
+      var markupAmt = item.baseCost * (markup / 100);
+      item.price = Number((item.baseCost + markupAmt).toFixed(2));
+      item.total = item.qty * item.price;
+    });
+    if (!skipRender) renderCart();
+  }
+
+  function slUpdateCartField(index, field, value) {
+    var val = Number(value);
+    if (isNaN(val) || val < 0) return;
+    if (field === 'qty') posCart[index].qty = val;
+    else if (field === 'price') posCart[index].price = val;
+    posCart[index].total = posCart[index].qty * posCart[index].price;
+    var totalCell = document.getElementById('cart_total_' + index);
+    if (totalCell) totalCell.textContent = fmtMoney(posCart[index].total);
+    updateGrandTotal();
+  }
+
+  function slUpdateQty(index, change) {
+    posCart[index].qty += change;
+    if (posCart[index].qty <= 0) { posCart.splice(index, 1); renderCart(); } 
+    else {
+      posCart[index].total = posCart[index].qty * posCart[index].price;
+      var qtyInput = document.getElementById('cart_qty_' + index);
+      if (qtyInput) qtyInput.value = posCart[index].qty;
+      var totalCell = document.getElementById('cart_total_' + index);
+      if (totalCell) totalCell.textContent = fmtMoney(posCart[index].total);
+      updateGrandTotal();
+    }
+  }
+
+  function slRemoveItem(index) { posCart.splice(index, 1); renderCart(); }
+
+  function renderCart() {
+    var tb = document.getElementById('posCartBody');
+    if (!tb) return;
+    if (!posCart.length) {
+      tb.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-tertiary); padding:40px;">No items added.</td></tr>';
+      updateGrandTotal();
+      return;
+    }
+    tb.innerHTML = posCart.map((item, index) => `
+      <tr>
+        <td style="font-weight:600; font-size:13px; color:var(--text);">
+          ${item.name}
+          <div style="font-size:11px; color:var(--text-tertiary); font-weight:500; margin-top:2px;">SKU: ${item.sku || 'N/A'}</div>
+        </td>
+        <td style="text-align:center;">
+          <div class="qty-group">
+            <button class="qty-btn" onclick="slUpdateQty(${index}, -1)">−</button>
+            <input type="number" id="cart_qty_${index}" class="qty-input" value="${item.qty}" min="1" onchange="slUpdateCartField(${index}, 'qty', this.value)">
+            <button class="qty-btn" onclick="slUpdateQty(${index}, 1)">+</button>
+          </div>
+        </td>
+        <td style="text-align:right;">
+          <input type="number" id="cart_price_${index}" class="price-input" value="${item.price}" min="0" step="0.01" onchange="slUpdateCartField(${index}, 'price', this.value)">
+        </td>
+        <td style="text-align:right; font-weight:700; color:var(--text);">
+          <span id="cart_total_${index}">${fmtMoney(item.total)}</span>
+        </td>
+        <td style="text-align:center;">
+          <button class="danger small" style="padding:4px 8px; min-height:28px; border-radius:4px;" onclick="slRemoveItem(${index})">✕</button>
+        </td>
+      </tr>
+    `).join('');
+    updateGrandTotal();
+  }
+
+  function updateGrandTotal() {
+    var subtotal = posCart.reduce((sum, item) => sum + item.total, 0);
+    var discountInput = Number(document.getElementById('sl_Discount').value) || 0;
+    var discountType = document.getElementById('sl_DiscountType').value;
+    var discountAmt = discountType === 'percent' ? subtotal * (discountInput / 100) : discountInput;
+    var grand = Math.max(0, subtotal - discountAmt);
+    
+    document.getElementById('sl_GrandTotal').textContent = fmtMoney(grand);
+    document.getElementById('sl_SubTotalText').textContent = fmtMoney(subtotal);
+
+    var totalCost = posCart.reduce((sum, item) => sum + (item.baseCost * item.qty), 0);
+    var profit = grand - totalCost;
+
+    document.getElementById('sl_ProfitCost').textContent = fmtMoney(totalCost);
+    document.getElementById('sl_ProfitDiscount').textContent = '- ' + fmtMoney(discountAmt);
+    
+    var profitEl = document.getElementById('sl_ProfitFinal');
+    profitEl.textContent = fmtMoney(profit);
+    profitEl.style.color = profit < 0 ? 'var(--danger)' : 'var(--success)';
+  }
+
+  function slSave() {
+    if (!posCart.length) return alert('Please add at least one product to the cart.');
+    
+    var subtotal = posCart.reduce((sum, item) => sum + item.total, 0);
+    var discountInput = Number(document.getElementById('sl_Discount').value) || 0;
+    var discountType = document.getElementById('sl_DiscountType').value;
+    var discountAmt = discountType === 'percent' ? subtotal * (discountInput / 100) : discountInput;
+    var grandTotal = Math.max(0, subtotal - discountAmt);
+
+    var internalNotes = {};
+    var isQuotation = document.getElementById('sl_Type').value === 'Quotation';
+    if (isQuotation) {
+      internalNotes.Validity = document.getElementById('sl_Validity').value;
+      internalNotes.PreparedBy = document.getElementById('sl_PreparedBy').value;
+    }
+    var userNotes = document.getElementById('sl_Notes').value;
+    if (userNotes) internalNotes.UserNotes = userNotes;
+
+    var rawDateValue = document.getElementById('sl_Date').value;
+    var safeDateStr = rawDateValue ? String(rawDateValue).slice(0, 10) : getTodayStr();
+
+    var rec = {
+      Date: safeDateStr,
+      Type: document.getElementById('sl_Type').value,
+      Status: isQuotation ? document.getElementById('sl_Status').value : 'Paid',
+      ItemsJSON: JSON.stringify(posCart),
+      Total: grandTotal,
+      Discount: discountAmt,
+      Customer: document.getElementById('sl_Customer').value,
+      Contact: document.getElementById('sl_Contact').value,
+      Address: document.getElementById('sl_Address').value,
+      Payment: document.getElementById('sl_Payment').value,
+      Notes: JSON.stringify(internalNotes)
+    };
+
+    var btn = document.getElementById('slSaveBtn');
+    if(btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+
+    google.script.run.withSuccessHandler(function() {
+      document.getElementById('slModal').classList.add('hidden');
+      if(btn) { btn.disabled = false; btn.textContent = 'Save Transaction'; }
+      showToast('Transaction saved successfully', 'success');
+      
+      if (pendingQuotationID) {
+        var qid = pendingQuotationID;
+        pendingQuotationID = null;
+        google.script.run.withSuccessHandler(() => initPage()).withFailureHandler(err => { alert('Invoice saved, but old quotation could not be marked Converted: ' + err.message); initPage(); }).sales_archiveQuotation(qid);
+      } else {
+        initPage(); 
+      }
+    }).withFailureHandler(function(err) {
+      alert('Error: ' + err.message);
+      if(btn) { btn.disabled = false; btn.textContent = 'Save Transaction'; }
+    }).sales_add(rec);
+  }
+
+  function slPrint(safeJson) {
+    var rec;
+    try { rec = JSON.parse(atob(decodeURIComponent(safeJson))); } catch (e) { return alert("Error loading document data: " + e.message); }
+
+    var isQuotation = (rec.Type || '').toLowerCase().indexOf('quotation') > -1;
+    var internalNotes = {};
+    var userNotesText = rec.Notes || '';
+    
+    if (userNotesText.startsWith('{')) { 
+      try { 
+        internalNotes = JSON.parse(userNotesText); 
+        userNotesText = internalNotes.UserNotes || ''; 
+      } catch(e) {} 
+    }
+
+    document.getElementById('invLogo').src = LOGO_URL;
+    document.getElementById('inv_DocType').textContent = isQuotation ? 'QUOTATION' : 'INVOICE';
+    document.getElementById('inv_ID').textContent = rec.ID || '—';
+    document.getElementById('inv_Date').textContent = fmtDate(rec.Date);
+    document.getElementById('inv_Payment').textContent = rec.Payment || 'Cash';
+    
+    var validityRow = document.getElementById('inv_ValidityRow');
+    if (isQuotation) {
+      var dateParts = String(rec.Date).slice(0,10).split('-');
+      var docDate = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
+      if (!isNaN(docDate)) {
+        // FIXED: Properly handle 0 days by checking if it's explicitly defined
+        var validityDays = (internalNotes.Validity !== undefined) ? Number(internalNotes.Validity) : 30;
+        
+        var validUntil = new Date(docDate);
+        validUntil.setDate(validUntil.getDate() + validityDays);
+        
+        var vYear = validUntil.getFullYear();
+        var vMonth = String(validUntil.getMonth() + 1).padStart(2, '0');
+        var vDay = String(validUntil.getDate()).padStart(2, '0');
+        
+        document.getElementById('inv_ValidUntil').textContent = vYear + '-' + vMonth + '-' + vDay;
+        validityRow.style.display = 'inline';
+      }
+    } else {
+      validityRow.style.display = 'none';
+    }
+    
+    document.getElementById('inv_Customer').textContent = rec.Customer || 'Walk-in Customer';
+    document.getElementById('inv_Contact').textContent = rec.Contact || '—';
+    document.getElementById('inv_Address').textContent = rec.Address || '—';
+    
+    // --- FIXED LOGIC FOR TERMS & CONDITIONS ---
+    var notesEl = document.getElementById('inv_Notes');
+    var termsBox = document.getElementById('inv_TermsBox');
+    
+    if (userNotesText) {
+      notesEl.textContent = userNotesText; 
+      termsBox.style.display = 'block';
+    } else if (isQuotation) {
+      var vDaysText = (internalNotes.Validity !== undefined) ? Number(internalNotes.Validity) : 30;
+      notesEl.textContent = "This quotation is valid for " + vDaysText + " days from the date of issue."; 
+      termsBox.style.display = 'block';
+    } else {
+      // If it's an Invoice and there are no custom notes, hide the terms section entirely
+      termsBox.style.display = 'none';
+    }
+    
+    // --- FIXED LOGIC FOR SIGNATURE ---
+    // Quotations show "Prepared By" (using the name typed in the box). Invoices leave it blank.
+    var preparedByName = isQuotation ? (internalNotes.PreparedBy || rec.Salesperson || '') : '';
+    document.getElementById('inv_PreparedByName').textContent = preparedByName;
+    document.getElementById('inv_SignatureLabel').textContent = isQuotation ? 'Prepared By' : 'Authorized Signature';
+    
+    var subtotal = 0;
+    var itemsHtml = '';
+    if (rec.ItemsJSON) {
+      try {
+        var items = JSON.parse(rec.ItemsJSON);
+        itemsHtml = items.map(i => {
+          subtotal += Number(i.total);
+          return '<tr>' +
+              '<td>' + i.name + '<br><small style="color:#777">SKU: ' + (i.sku || 'N/A') + '</small></td>' +
+              '<td>' + i.qty + '</td>' +
+              '<td>' + fmtMoney(i.price) + '</td>' +
+              '<td>' + fmtMoney(i.total) + '</td>' +
+            '</tr>';
+        }).join('');
+      } catch(e) { itemsHtml = '<tr><td colspan="4">Error reading items.</td></tr>'; }
+    }
+    document.getElementById('inv_Items').innerHTML = itemsHtml;
+    
+    var discount = Number(rec.Discount || 0);
+    document.getElementById('inv_Subtotal').textContent = fmtMoney(subtotal);
+    
+    if (discount > 0) {
+      document.getElementById('inv_DiscountRow').style.display = 'flex';
+      document.getElementById('inv_Discount').textContent = '-' + fmtMoney(discount);
+    } else {
+      document.getElementById('inv_DiscountRow').style.display = 'none';
+    }
+    
+    document.getElementById('inv_FinalTotal').textContent = fmtMoney(rec.Total);
+    document.getElementById('slReceiptModal').style.display = 'block';
+  }
+
+  function slDel(id) {
+    if (!confirm('Delete this transaction? Note: This will NOT return stock automatically.')) return;
+    google.script.run.withSuccessHandler(() => { showToast('Transaction deleted', 'success'); initPage(); }).sales_delete(id);
+  }
+
+  function slClose() { document.getElementById('slModal').classList.add('hidden'); }
+
+  // Bind to window for HTML inline events
+  window.toggleMenu = toggleMenu;
+  window.slDebounceRender = slDebounceRender;
+  window.slNew = slNew;
+  window.slConvertQuotation = slConvertQuotation;
+  window.slTypeChanged = slTypeChanged;
+  window.slSetDateFilter = slSetDateFilter;
+  window.slFilterProducts = slFilterProducts;
+  window.slAddToCartById = slAddToCartById;
+  window.slUpdateCartField = slUpdateCartField;
+  window.slUpdateQty = slUpdateQty;
+  window.slRemoveItem = slRemoveItem;
+  window.applyMarkup = applyMarkup;
+  window.updateGrandTotal = updateGrandTotal;
+  window.slSave = slSave;
+  window.slPrint = slPrint;
+  window.slDel = slDel;
+  window.slClose = slClose;
+
+  initPage();
+}
+</script>

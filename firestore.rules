@@ -1,0 +1,638 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- GLOBAL PRIMITIVES ----------
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function authEmail() {
+      return request.auth.token.email is string ? request.auth.token.email.lower() : '';
+    }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isOptionalId(id) {
+      return id is string && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]*$');
+    }
+    function isStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+    function isNonEmptyStr(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+    function isNum(val) {
+      return (val is int || val is float) && val >= -1000000000 && val <= 1000000000;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && authEmail() == 'imjes24@gmail.com';
+    }
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+        (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+    function userDocExists() {
+      return isVerified() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function userRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+    function isHr() {
+      return isAdmin() || (userDocExists() && userRole() == 'hr');
+    }
+    function isFinance() {
+      return isAdmin() || (userDocExists() && userRole() == 'finance');
+    }
+    function isStaffPrivileged() {
+      return isAdmin() || (userDocExists() && userRole() in ['hr', 'finance']);
+    }
+    function isWorkspaceUser() {
+      return isAdmin() || userDocExists();
+    }
+
+    // ---------- ENTITY VALIDATORS (ANTI-UPDATE-GAP) ----------
+    function isValidAdminMarker(data) {
+      return isStr(data.email, 200) && data.email.size() > 0 &&
+        isValidId(data.grantedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserAccount(data) {
+      return isNonEmptyStr(data.email, 200) &&
+        data.role in ['admin', 'hr', 'finance', 'employee', 'guest'] &&
+        isOptionalId(data.empId) &&
+        isNonEmptyStr(data.name, 160) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEmployee(data) {
+      return isValidId(data.id) &&
+        isStr(data.empNo, 40) &&
+        isNonEmptyStr(data.name, 160) &&
+        isStr(data.position, 120) &&
+        isStr(data.department, 120) &&
+        isNum(data.rate) && data.rate >= 0 &&
+        isStr(data.rateType, 32) &&
+        isStr(data.hireDate, 32) &&
+        data.status in ['Active', 'Inactive', 'Suspended'] &&
+        isStr(data.email, 200) &&
+        isStr(data.phone, 40) &&
+        data.mon is bool && data.tue is bool && data.wed is bool &&
+        data.thu is bool && data.fri is bool && data.sat is bool && data.sun is bool &&
+        isStr(data.payrollMode, 32) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSuspensionLog(data) {
+      return isValidId(data.id) &&
+        isValidId(data.empId) &&
+        isStr(data.startDate, 32) &&
+        isStr(data.endDate, 32) &&
+        isStr(data.reason, 500) &&
+        isStr(data.status, 32) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAttendance(data) {
+      return isValidId(data.id) &&
+        isValidId(data.empId) &&
+        isStr(data.employeeEmail, 200) &&
+        isStr(data.date, 32) &&
+        isStr(data.timeIn1, 16) && isStr(data.timeOut1, 16) && isNum(data.hours1) &&
+        isStr(data.timeIn2, 16) && isStr(data.timeOut2, 16) && isNum(data.hours2) &&
+        isStr(data.timeIn3, 16) && isStr(data.timeOut3, 16) && isNum(data.hours3) &&
+        isNum(data.totalHours) && data.totalHours >= 0 &&
+        isStr(data.status, 40) &&
+        isStr(data.notes, 500) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLeaveRequest(data) {
+      return isValidId(data.id) &&
+        isValidId(data.empId) &&
+        isStr(data.employeeEmail, 200) &&
+        isNonEmptyStr(data.type, 64) &&
+        isStr(data.startDate, 32) &&
+        isStr(data.endDate, 32) &&
+        isNum(data.days) && data.days >= 0 &&
+        isStr(data.reason, 1000) &&
+        data.status in ['Pending', 'Approved', 'Rejected'] &&
+        isStr(data.approvedBy, 200) &&
+        isStr(data.approvedAt, 64) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLoan(data) {
+      return isValidId(data.id) &&
+        isValidId(data.empId) &&
+        isStr(data.employeeEmail, 200) &&
+        isNonEmptyStr(data.type, 64) &&
+        isNum(data.amount) && data.amount >= 0 &&
+        isNum(data.balance) && data.balance >= 0 &&
+        isNum(data.installment) && data.installment >= 0 &&
+        isStr(data.startDate, 32) &&
+        data.status in ['Active', 'Paid', 'Cancelled'] &&
+        isStr(data.notes, 1000) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPayroll(data) {
+      return isValidId(data.id) &&
+        isValidId(data.empId) &&
+        isStr(data.employeeEmail, 200) &&
+        isStr(data.periodStart, 32) &&
+        isStr(data.periodEnd, 32) &&
+        isNum(data.hours) && isNum(data.grossPay) && isNum(data.deductions) &&
+        isNum(data.loanDeduct) && isNum(data.netPay) &&
+        isNum(data.sss) && isNum(data.philHealth) && isNum(data.pagIbig) &&
+        data.status in ['Draft', 'Approved', 'Paid'] &&
+        isStr(data.generatedAt, 64) &&
+        isStr(data.payslipUrl, 500) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return isValidId(data.id) &&
+        isStr(data.sku, 64) &&
+        isNonEmptyStr(data.name, 200) &&
+        isNum(data.cost) && data.cost >= 0 &&
+        isNum(data.basePricePct) && data.basePricePct >= 0 &&
+        isNum(data.basePrice) && data.basePrice >= 0 &&
+        isNum(data.stock) &&
+        data.status in ['Active', 'Inactive'] &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSale(data) {
+      return isValidId(data.id) &&
+        isStr(data.date, 32) &&
+        isStr(data.type, 32) &&
+        data.items is list && data.items.size() <= 50 &&
+        (data.items.size() == 0 || data.items[0] is map) &&
+        isNum(data.total) && data.total >= 0 &&
+        isNum(data.discount) && data.discount >= 0 &&
+        isStr(data.customer, 200) &&
+        isStr(data.contact, 100) &&
+        isStr(data.address, 300) &&
+        isStr(data.payment, 64) &&
+        isStr(data.notes, 1000) &&
+        isStr(data.status, 32) &&
+        isStr(data.salesperson, 160) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidExpense(data) {
+      return isValidId(data.id) &&
+        isStr(data.date, 32) &&
+        isStr(data.type, 40) &&
+        isStr(data.category, 80) &&
+        isStr(data.description, 500) &&
+        isNum(data.amount) && data.amount >= 0 &&
+        isStr(data.paidTo, 160) &&
+        isNum(data.fundAmount) && data.fundAmount >= 0 &&
+        isStr(data.bankTransferred, 80) &&
+        isStr(data.reporterName, 160) &&
+        isStr(data.notes, 1000) &&
+        isStr(data.batchId, 64) &&
+        data.kind in ['Expense', 'Fund'] &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return isValidId(data.id) &&
+        isNonEmptyStr(data.title, 200) &&
+        isStr(data.body, 4000) &&
+        isStr(data.author, 160) &&
+        isStr(data.postedAt, 64) &&
+        data.pinned is bool &&
+        isStr(data.mediaUrl, 500) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidForumThread(data) {
+      return isValidId(data.id) &&
+        isNonEmptyStr(data.title, 200) &&
+        isStr(data.body, 4000) &&
+        isStr(data.author, 160) &&
+        isStr(data.postedAt, 64) &&
+        data.pinned is bool &&
+        isStr(data.mediaUrl, 500) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidForumPost(data) {
+      return isValidId(data.id) &&
+        isValidId(data.threadId) &&
+        isNonEmptyStr(data.body, 3000) &&
+        isStr(data.author, 160) &&
+        isStr(data.postedAt, 64) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAuditEntry(data) {
+      return isValidId(data.id) &&
+        isStr(data.when, 64) &&
+        isStr(data.email, 200) &&
+        isStr(data.name, 160) &&
+        isStr(data.role, 32) &&
+        isStr(data.module, 64) &&
+        isStr(data.action, 64) &&
+        isStr(data.recordId, 64) &&
+        isStr(data.details, 2000) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSetting(data) {
+      return isValidId(data.key) &&
+        isStr(data.value, 500) &&
+        isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp;
+    }
+
+    // ---------- 1. ADMINS ----------
+    match /admins/{userId} {
+      allow get: if isVerified() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(userId) &&
+        incoming().keys().hasAll(['email', 'grantedBy', 'createdAt']) &&
+        incoming().keys().hasOnly(['email', 'grantedBy', 'createdAt']) &&
+        incoming().grantedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isValidAdminMarker(incoming());
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId) && userId != request.auth.uid;
+    }
+
+    // ---------- 2. USERS (PII isolated; no self role escalation) ----------
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(userId) &&
+        incoming().keys().hasAll(['email', 'role', 'empId', 'name', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['email', 'role', 'empId', 'name', 'ownerId', 'createdAt', 'updatedAt']) &&
+        isValidUserAccount(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().ownerId == request.auth.uid &&
+        (isAdmin() || (request.auth.uid == userId && incoming().role == 'employee' && incoming().email.lower() == authEmail()));
+      allow update: if isVerified() && isValidId(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (request.auth.uid == userId &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']) &&
+            incoming().role == existing().role)
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // ---------- 3. EMPLOYEES (PII restricted to owner / HR / Finance / Admin) ----------
+    match /employees/{empId} {
+      allow get: if isVerified() && isValidId(empId) && (isStaffPrivileged() || existing().email.lower() == authEmail());
+      allow list: if isVerified() && (isStaffPrivileged() || existing().email.lower() == authEmail());
+      allow create: if isHr() && isValidId(empId) &&
+        incoming().keys().hasAll(['id', 'empNo', 'name', 'position', 'department', 'rate', 'rateType', 'hireDate', 'status', 'email', 'phone', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun', 'payrollMode', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'empNo', 'name', 'position', 'department', 'rate', 'rateType', 'hireDate', 'status', 'email', 'phone', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun', 'payrollMode', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().id == empId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidEmployee(incoming());
+      allow update: if isHr() && isValidId(empId) &&
+        isValidEmployee(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['empNo', 'name', 'position', 'department', 'rate', 'rateType', 'hireDate', 'status', 'email', 'phone', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun', 'payrollMode', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(empId);
+    }
+
+    // ---------- 4. SUSPENSION LOG ----------
+    match /suspensionLog/{logId} {
+      allow get: if isVerified() && isValidId(logId) && isHr();
+      allow list: if isHr();
+      allow create: if isHr() && isValidId(logId) &&
+        incoming().keys().hasAll(['id', 'empId', 'startDate', 'endDate', 'reason', 'status', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'empId', 'startDate', 'endDate', 'reason', 'status', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().id == logId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidSuspensionLog(incoming());
+      allow update: if isHr() && isValidId(logId) &&
+        isValidSuspensionLog(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['startDate', 'endDate', 'reason', 'status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+
+    // ---------- 5. ATTENDANCE ----------
+    match /attendance/{attId} {
+      allow get: if isVerified() && isValidId(attId) && (isStaffPrivileged() || existing().employeeEmail.lower() == authEmail() || existing().ownerId == request.auth.uid);
+      allow list: if isVerified() && (isStaffPrivileged() || existing().employeeEmail.lower() == authEmail() || existing().ownerId == request.auth.uid);
+      allow create: if isVerified() && isValidId(attId) &&
+        incoming().keys().hasAll(['id', 'empId', 'employeeEmail', 'date', 'timeIn1', 'timeOut1', 'hours1', 'timeIn2', 'timeOut2', 'hours2', 'timeIn3', 'timeOut3', 'hours3', 'totalHours', 'status', 'notes', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'empId', 'employeeEmail', 'date', 'timeIn1', 'timeOut1', 'hours1', 'timeIn2', 'timeOut2', 'hours2', 'timeIn3', 'timeOut3', 'hours3', 'totalHours', 'status', 'notes', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().id == attId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidAttendance(incoming()) &&
+        (isHr() || incoming().employeeEmail.lower() == authEmail());
+      allow update: if isVerified() && isValidId(attId) &&
+        isValidAttendance(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().empId == existing().empId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isHr() && incoming().diff(existing()).affectedKeys().hasOnly(['employeeEmail', 'date', 'timeIn1', 'timeOut1', 'hours1', 'timeIn2', 'timeOut2', 'hours2', 'timeIn3', 'timeOut3', 'hours3', 'totalHours', 'status', 'notes', 'updatedAt'])) ||
+          (existing().employeeEmail.lower() == authEmail() && incoming().diff(existing()).affectedKeys().hasOnly(['timeIn1', 'timeOut1', 'hours1', 'timeIn2', 'timeOut2', 'hours2', 'timeIn3', 'timeOut3', 'hours3', 'totalHours', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(attId);
+    }
+
+    // ---------- 6. LEAVE REQUESTS (Terminal state locking) ----------
+    match /leaveRequests/{leaveId} {
+      allow get: if isVerified() && isValidId(leaveId) && (isStaffPrivileged() || existing().employeeEmail.lower() == authEmail() || existing().ownerId == request.auth.uid);
+      allow list: if isVerified() && (isStaffPrivileged() || existing().employeeEmail.lower() == authEmail() || existing().ownerId == request.auth.uid);
+      allow create: if isVerified() && isValidId(leaveId) &&
+        incoming().keys().hasAll(['id', 'empId', 'employeeEmail', 'type', 'startDate', 'endDate', 'days', 'reason', 'status', 'approvedBy', 'approvedAt', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'empId', 'employeeEmail', 'type', 'startDate', 'endDate', 'days', 'reason', 'status', 'approvedBy', 'approvedAt', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().id == leaveId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidLeaveRequest(incoming()) &&
+        (isAdmin() || (incoming().employeeEmail.lower() == authEmail() && incoming().status == 'Pending' && incoming().approvedBy == ''));
+      allow update: if isVerified() && isValidId(leaveId) &&
+        isValidLeaveRequest(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (isHr() && existing().status == 'Pending' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvedBy', 'approvedAt', 'updatedAt'])) ||
+          (existing().employeeEmail.lower() == authEmail() && existing().status == 'Pending' && incoming().status == 'Pending' && incoming().diff(existing()).affectedKeys().hasOnly(['type', 'startDate', 'endDate', 'days', 'reason', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(leaveId);
+    }
+
+    // ---------- 7. LOANS ----------
+    match /loans/{loanId} {
+      allow get: if isVerified() && isValidId(loanId) && (isStaffPrivileged() || existing().employeeEmail.lower() == authEmail() || existing().ownerId == request.auth.uid);
+      allow list: if isVerified() && (isStaffPrivileged() || existing().employeeEmail.lower() == authEmail() || existing().ownerId == request.auth.uid);
+      allow create: if isFinance() && isValidId(loanId) &&
+        incoming().keys().hasAll(['id', 'empId', 'employeeEmail', 'type', 'amount', 'balance', 'installment', 'startDate', 'status', 'notes', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'empId', 'employeeEmail', 'type', 'amount', 'balance', 'installment', 'startDate', 'status', 'notes', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().id == loanId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidLoan(incoming());
+      allow update: if isFinance() && isValidId(loanId) &&
+        isValidLoan(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['type', 'amount', 'balance', 'installment', 'startDate', 'status', 'notes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(loanId);
+    }
+
+    // ---------- 8. PAYROLL ----------
+    match /payroll/{payrollId} {
+      allow get: if isVerified() && isValidId(payrollId) && (isStaffPrivileged() || existing().employeeEmail.lower() == authEmail() || existing().ownerId == request.auth.uid);
+      allow list: if isVerified() && (isStaffPrivileged() || existing().employeeEmail.lower() == authEmail() || existing().ownerId == request.auth.uid);
+      allow create: if isFinance() && isValidId(payrollId) &&
+        incoming().keys().hasAll(['id', 'empId', 'employeeEmail', 'periodStart', 'periodEnd', 'hours', 'grossPay', 'deductions', 'loanDeduct', 'netPay', 'sss', 'philHealth', 'pagIbig', 'status', 'generatedAt', 'payslipUrl', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'empId', 'employeeEmail', 'periodStart', 'periodEnd', 'hours', 'grossPay', 'deductions', 'loanDeduct', 'netPay', 'sss', 'philHealth', 'pagIbig', 'status', 'generatedAt', 'payslipUrl', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().id == payrollId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidPayroll(incoming());
+      allow update: if isFinance() && isValidId(payrollId) &&
+        isValidPayroll(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['hours', 'grossPay', 'deductions', 'loanDeduct', 'netPay', 'sss', 'philHealth', 'pagIbig', 'status', 'generatedAt', 'payslipUrl', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(payrollId);
+    }
+
+    // ---------- 9. PRODUCTS ----------
+    match /products/{productId} {
+      allow get: if isVerified() && isValidId(productId) && isStaffPrivileged();
+      allow list: if isStaffPrivileged();
+      allow create: if isFinance() && isValidId(productId) &&
+        incoming().keys().hasAll(['id', 'sku', 'name', 'cost', 'basePricePct', 'basePrice', 'stock', 'status', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'sku', 'name', 'cost', 'basePricePct', 'basePrice', 'stock', 'status', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().id == productId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidProduct(incoming());
+      allow update: if isFinance() && isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['sku', 'name', 'cost', 'basePricePct', 'basePrice', 'stock', 'status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // ---------- 10. SALES ----------
+    match /sales/{saleId} {
+      allow get: if isVerified() && isValidId(saleId) && isStaffPrivileged();
+      allow list: if isStaffPrivileged();
+      allow create: if isFinance() && isValidId(saleId) &&
+        incoming().keys().hasAll(['id', 'date', 'type', 'items', 'total', 'discount', 'customer', 'contact', 'address', 'payment', 'notes', 'status', 'salesperson', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'date', 'type', 'items', 'total', 'discount', 'customer', 'contact', 'address', 'payment', 'notes', 'status', 'salesperson', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().id == saleId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidSale(incoming());
+      allow update: if isFinance() && isValidId(saleId) &&
+        isValidSale(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['date', 'type', 'items', 'total', 'discount', 'customer', 'contact', 'address', 'payment', 'notes', 'status', 'salesperson', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(saleId);
+    }
+
+    // ---------- 11. EXPENSES ----------
+    match /expenses/{expenseId} {
+      allow get: if isVerified() && isValidId(expenseId) && isStaffPrivileged();
+      allow list: if isStaffPrivileged();
+      allow create: if isFinance() && isValidId(expenseId) &&
+        incoming().keys().hasAll(['id', 'date', 'type', 'category', 'description', 'amount', 'paidTo', 'fundAmount', 'bankTransferred', 'reporterName', 'notes', 'batchId', 'kind', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'date', 'type', 'category', 'description', 'amount', 'paidTo', 'fundAmount', 'bankTransferred', 'reporterName', 'notes', 'batchId', 'kind', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().id == expenseId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidExpense(incoming());
+      allow update: if isFinance() && isValidId(expenseId) &&
+        isValidExpense(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['date', 'type', 'category', 'description', 'amount', 'paidTo', 'fundAmount', 'bankTransferred', 'reporterName', 'notes', 'batchId', 'kind', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(expenseId);
+    }
+
+    // ---------- 12. ANNOUNCEMENTS ----------
+    match /announcements/{announcementId} {
+      allow get: if isVerified() && isValidId(announcementId) && isWorkspaceUser();
+      allow list: if isWorkspaceUser();
+      allow create: if isHr() && isValidId(announcementId) &&
+        incoming().keys().hasAll(['id', 'title', 'body', 'author', 'postedAt', 'pinned', 'mediaUrl', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'title', 'body', 'author', 'postedAt', 'pinned', 'mediaUrl', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().id == announcementId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidAnnouncement(incoming());
+      allow update: if isHr() && isValidId(announcementId) &&
+        isValidAnnouncement(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'pinned', 'mediaUrl', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(announcementId);
+    }
+
+    // ---------- 13. FORUM THREADS ----------
+    match /forumThreads/{threadId} {
+      allow get: if isVerified() && isValidId(threadId) && isWorkspaceUser();
+      allow list: if isWorkspaceUser();
+      allow create: if isWorkspaceUser() && isValidId(threadId) &&
+        incoming().keys().hasAll(['id', 'title', 'body', 'author', 'postedAt', 'pinned', 'mediaUrl', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['id', 'title', 'body', 'author', 'postedAt', 'pinned', 'mediaUrl', 'ownerId', 'createdAt', 'updatedAt']) &&
+        incoming().id == threadId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidForumThread(incoming());
+      allow update: if isWorkspaceUser() && isValidId(threadId) &&
+        isValidForumThread(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'mediaUrl', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(threadId);
+    }
+
+    // ---------- 14. FORUM POSTS ----------
+    match /forumPosts/{postId} {
+      allow get: if isVerified() && isValidId(postId) && isWorkspaceUser();
+      allow list: if isWorkspaceUser();
+      allow create: if isWorkspaceUser() && isValidId(postId) &&
+        incoming().keys().hasAll(['id', 'threadId', 'body', 'author', 'postedAt', 'ownerId', 'createdAt']) &&
+        incoming().keys().hasOnly(['id', 'threadId', 'body', 'author', 'postedAt', 'ownerId', 'createdAt']) &&
+        incoming().id == postId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isValidForumPost(incoming()) &&
+        exists(/databases/$(database)/documents/forumThreads/$(incoming().threadId));
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(postId);
+    }
+
+    // ---------- 15. AUDIT LOG (Append-only) ----------
+    match /auditLog/{auditId} {
+      allow get: if isVerified() && isValidId(auditId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isWorkspaceUser() && isValidId(auditId) &&
+        incoming().keys().hasAll(['id', 'when', 'email', 'name', 'role', 'module', 'action', 'recordId', 'details', 'ownerId', 'createdAt']) &&
+        incoming().keys().hasOnly(['id', 'when', 'email', 'name', 'role', 'module', 'action', 'recordId', 'details', 'ownerId', 'createdAt']) &&
+        incoming().id == auditId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isValidAuditEntry(incoming());
+      allow update, delete: if false;
+    }
+
+    // ---------- 16. SETTINGS (Non-PII pricing config & seed sentinel) ----------
+    match /settings/{settingId} {
+      allow get: if isVerified() && isValidId(settingId) && isWorkspaceUser();
+      allow list: if isWorkspaceUser();
+      allow create: if isAdmin() && isValidId(settingId) &&
+        incoming().keys().hasAll(['key', 'value', 'updatedBy', 'updatedAt']) &&
+        incoming().keys().hasOnly(['key', 'value', 'updatedBy', 'updatedAt']) &&
+        incoming().key == settingId &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        isValidSetting(incoming());
+      allow update: if isAdmin() && isValidId(settingId) &&
+        isValidSetting(incoming()) &&
+        incoming().key == existing().key &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['value', 'updatedBy', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

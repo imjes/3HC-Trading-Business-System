@@ -1,0 +1,760 @@
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  .pr-card { padding: 18px 20px !important; }
+  .pr-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:12px; flex-wrap:wrap; }
+  .pr-title { margin:0; font-size:20px; font-weight:800; letter-spacing:-0.02em; color:var(--text); }
+  .pr-subtitle { margin:2px 0 0 0; font-size:12px; color:var(--text-secondary); }
+
+  .pr-stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:12px; }
+  @media (max-width:900px){ .pr-stats{ grid-template-columns:repeat(2, 1fr); } }
+  @media (max-width:480px){ .pr-stats{ grid-template-columns:1fr; } }
+  .pr-stat-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--r-md);
+    padding:14px 16px; box-shadow:var(--shadow-xs);
+    display:flex; flex-direction:column; gap:3px; min-width:0;
+  }
+  .pr-stat-card.gross { border-color: var(--primary-soft); }
+  .pr-stat-card.net { border-color: var(--success-border); }
+  .pr-stat-card.hours { border-color: var(--border); }
+  .pr-stat-card.records { border-color: var(--border); }
+  .pr-stat-val { font-size:18px; font-weight:800; color:var(--text); line-height:1.15; }
+  .pr-stat-lbl { font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-secondary); letter-spacing:0.04em; }
+
+  .pr-dash-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+  @media (max-width:900px){ .pr-dash-grid{ grid-template-columns:1fr; } }
+  .pr-panel { background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--r-sm); padding:12px 14px; display:flex; flex-direction:column; min-width:0; }
+  .pr-panel-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .pr-panel-title { font-size:12.5px; font-weight:700; color:var(--text); margin:0; }
+  .pr-chart-container { position:relative; height:150px; width:100%; }
+
+  .pr-daily-table-wrap { overflow-y:auto; max-height:150px; border:1px solid var(--border-soft); border-radius:var(--r-sm); }
+  .pr-daily-table { width:100%; border-collapse:collapse; font-size:11.5px; }
+  .pr-daily-table th { background:var(--surface-2); color:var(--text-secondary); font-weight:700; text-transform:uppercase; font-size:9.5px; padding:6px 8px; text-align:left; position:sticky; top:0; z-index:5; white-space:nowrap; }
+  .pr-daily-table td { padding:5px 8px; border-bottom:1px solid var(--border-soft); }
+  .pr-daily-table tr:last-child td { border-bottom:none; }
+  .pr-daily-table tr:hover td { background:var(--surface-hover); }
+
+  .pr-toolbar {
+    display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+    background:var(--surface-2); padding:10px; border-radius:var(--r-sm);
+    border:1px solid var(--border-soft); margin-bottom:10px;
+  }
+  .pr-date-group {
+    display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--text-secondary);
+    background:var(--surface); padding:0 10px; border-radius:var(--r-sm); border:1px solid var(--border); height:34px;
+  }
+  .pr-date-group input[type="date"] {
+    border:none; background:transparent; padding:0; margin:0; width:120px; height:auto;
+    font-size:12px; font-weight:600; color:var(--text); box-shadow:none; outline:none;
+  }
+  .pr-toolbar select {
+    margin:0; min-height:34px; padding:4px 28px 4px 10px; font-size:12px; font-weight:600;
+    border-radius:var(--r-sm); border:1px solid var(--border); width:auto; min-width:170px;
+    background-color:var(--surface); color:var(--text);
+  }
+  .pr-toolbar button { margin:0; height:34px; padding:0 16px; font-size:12.5px; font-weight:700; border-radius:var(--r-sm); }
+
+  .pr-table-wrap { overflow-x:auto; border-radius:var(--r-sm); border:1px solid var(--border-soft); background:var(--surface); }
+  .pr-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  .pr-table th {
+    background:var(--surface-2); color:var(--text-secondary); font-weight:700; text-transform:uppercase;
+    font-size:10px; padding:8px 12px; text-align:left; border-bottom:1px solid var(--border-soft);
+    letter-spacing:0.04em; white-space:nowrap;
+  }
+  .pr-table td { padding:7px 12px; border-bottom:1px solid var(--border-soft); vertical-align:middle; }
+  .pr-table tr:last-child td { border-bottom:none; }
+  .pr-table tr:hover td { background:var(--surface-hover); }
+
+  /* Compact Pagination */
+  .pr-pagination {
+    display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    padding:8px 12px; background:var(--surface-2); border-top:1px solid var(--border-soft);
+    font-size:12px; color:var(--text-secondary);
+  }
+  .pr-page-controls { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .pr-page-btn {
+    background:var(--surface); border:1px solid var(--border); color:var(--text);
+    padding:4px 9px; border-radius:var(--r-sm); font-size:11.5px; font-weight:600;
+    cursor:pointer; min-width:28px; height:28px; line-height:1;
+  }
+  .pr-page-btn:hover:not(:disabled) { background:var(--surface-hover); }
+  .pr-page-btn.active { background:var(--primary); color:white; border-color:var(--primary); }
+  .pr-page-btn:disabled { opacity:0.45; cursor:not-allowed; }
+  .pr-page-size {
+    margin:0 !important; padding:2px 6px !important; min-height:28px !important; height:28px !important;
+    width:auto !important; font-size:11.5px !important; border-radius:var(--r-sm) !important;
+    border:1px solid var(--border) !important; background:var(--surface) !important;
+    color:var(--text) !important; line-height:1 !important;
+  }
+
+  .menu-wrapper { position:relative; display:inline-block; text-align:left; }
+  .menu-btn {
+    background:transparent; border:none; color:var(--text-secondary); font-size:18px;
+    padding:0 6px; cursor:pointer; border-radius:var(--r-sm); line-height:1; height:26px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .menu-btn:hover { background:var(--border-soft); color:var(--text); }
+  .menu-content {
+    display:none; position:absolute; right:0; top:28px; background:var(--surface);
+    min-width:155px; box-shadow:var(--shadow-lg); border:1px solid var(--border);
+    border-radius:var(--r-sm); z-index:99999; flex-direction:column;
+  }
+  .menu-content.show { display:flex; }
+  .menu-item {
+    display:flex; align-items:center; gap:8px; padding:8px 12px; font-size:12px;
+    color:var(--text); cursor:pointer; border-bottom:1px solid var(--border-soft);
+    text-decoration:none; font-weight:500;
+  }
+  .menu-item:last-child { border-bottom:none; }
+  .menu-item:hover { background:var(--surface-hover); }
+  .menu-item.approve { color:var(--success); }
+  .menu-item.delete { color:var(--danger); }
+  .menu-item.edit { color:var(--primary); }
+
+  .badge { display:inline-flex; align-items:center; padding:2px 8px; border-radius:var(--r-full); font-size:10.5px; font-weight:600; border:1px solid var(--border-soft); background:var(--surface-2); color:var(--text); }
+  .badge.Draft { background:var(--warning-bg, #fff4e5); color:var(--warning, #b26a00); border-color:var(--warning-border, #ffd8a8); }
+  .badge.Approved { background:var(--success-bg, #e6f4ea); color:var(--success, #137333); border-color:#b7dfc0; }
+
+  .pr-mobile-list { display:none !important; }
+  .pr-mobile-card { background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--r-sm); padding:12px; margin-bottom:10px; }
+  .pr-mobile-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; padding-bottom:8px; border-bottom:1px dashed var(--border-soft); gap:8px; }
+  .pr-mobile-title { font-weight:700; font-size:14px; color:var(--text); }
+  .pr-mobile-sub { font-size:11.5px; color:var(--text-secondary); margin-top:2px; }
+  .pr-mobile-row { display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:4px; }
+  .pr-mobile-row span:first-child { color:var(--text-secondary); }
+  .pr-mobile-row span:last-child { font-weight:500; color:var(--text); text-align:right; }
+  .pr-mobile-actions { margin-top:8px; display:flex; gap:6px; justify-content:flex-end; padding-top:8px; border-top:1px solid var(--border-soft); }
+
+  @media (max-width:820px) {
+    .pr-toolbar { flex-direction:column; align-items:stretch; }
+    .pr-date-group { width:100%; justify-content:space-between; }
+    .pr-date-group input[type="date"] { width:auto; flex:1; text-align:right; }
+    .pr-toolbar select, .pr-toolbar button { width:100%; }
+    .pr-desktop-table { display:none !important; }
+    .pr-mobile-list { display:block !important; padding:4px; }
+  }
+  .badge:empty { display:none; }
+</style>
+
+<div class="card pr-card">
+  <div class="pr-header">
+    <div>
+      <h2 class="pr-title">Payroll Dashboard</h2>
+      <p class="pr-subtitle">Generate payroll, track daily costs, and manage payslips.</p>
+    </div>
+  </div>
+
+  <div class="pr-stats" id="prStats" style="display:none;">
+    <div class="pr-stat-card gross">
+      <div class="pr-stat-val" id="statGross">0.00</div>
+      <div class="pr-stat-lbl">Total Estimated Gross</div>
+    </div>
+    <div class="pr-stat-card net">
+      <div class="pr-stat-val" id="statNet">0.00</div>
+      <div class="pr-stat-lbl">Total Estimated Net</div>
+    </div>
+    <div class="pr-stat-card hours">
+      <div class="pr-stat-val" id="statHours">0</div>
+      <div class="pr-stat-lbl">Total Hours Logged</div>
+    </div>
+    <div class="pr-stat-card records">
+      <div class="pr-stat-val" id="statCount">0</div>
+      <div class="pr-stat-lbl">Total Records</div>
+    </div>
+  </div>
+
+  <div class="pr-dash-grid" id="prDashGrid" style="display:none;">
+    <div class="pr-panel">
+      <div class="pr-panel-header">
+        <h3 class="pr-panel-title">Estimated Daily Cost Trend</h3>
+      </div>
+      <div class="pr-chart-container">
+        <canvas id="prChartCanvas"></canvas>
+      </div>
+    </div>
+
+    <div class="pr-panel">
+      <div class="pr-panel-header">
+        <h3 class="pr-panel-title">Daily Breakdown</h3>
+      </div>
+      <div class="pr-daily-table-wrap">
+        <table class="pr-daily-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Employees</th>
+              <th>Total Hours</th>
+              <th>Est. Gross</th>
+            </tr>
+          </thead>
+          <tbody id="prDailyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="prAdminPanel" class="pr-toolbar">
+    <div class="pr-date-group">
+      <span>From</span> <input id="pr_From" type="date" onchange="prFilterChanged()">
+    </div>
+    <div class="pr-date-group">
+      <span>To</span> <input id="pr_To" type="date" onchange="prFilterChanged()">
+    </div>
+    <select id="pr_FilterEmp" onchange="prFilterChanged()">
+      <option value="">All Employees</option>
+    </select>
+    <button id="prRunBtn" class="primary" onclick="prRun()">Run Payroll</button>
+  </div>
+
+  <div id="prMsg"></div>
+  <div id="prLoading" class="loading" style="padding:20px;font-size:13px;">Loading payroll…</div>
+
+  <div id="prTableWrap" style="display:none">
+    <div class="pr-table-wrap pr-desktop-table">
+      <table class="pr-table">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Period</th>
+            <th>Hours</th>
+            <th>Gross</th>
+            <th>Gov Deduct</th>
+            <th>Loan</th>
+            <th>Net</th>
+            <th>Status</th>
+            <th>Payslip</th>
+            <th style="text-align:right">Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="pr-mobile-list" id="prMobileList"></div>
+
+    <div class="pr-pagination">
+      <div id="prPageInfo">Showing 0 of 0 records</div>
+      <div class="pr-page-controls">
+        <span>Rows:</span>
+        <select id="prPageSize" class="pr-page-size" onchange="prSetPageSize(this.value)">
+          <option value="10" selected>10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+        </select>
+        <button class="pr-page-btn" id="prPrevBtn" onclick="prPrevPage()">‹ Prev</button>
+        <span id="prPageNums" style="display:flex; gap:3px;"></span>
+        <button class="pr-page-btn" id="prNextBtn" onclick="prNextPage()">Next ›</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT DEDUCTIONS MODAL -->
+<div id="prEditModal" class="modal hidden" style="z-index: 999999;">
+  <div class="modal-box" style="max-width: 440px; padding: 20px;">
+    <h3 id="prModalTitle" style="margin:0 0 4px;">Edit Deductions</h3>
+    <p id="prModalDesc" style="font-size:12.5px;color:var(--text-secondary);margin-top:0;margin-bottom:14px;">Adjust the SSS, PhilHealth, and Pag-IBIG amounts for this employee.</p>
+
+    <div class="row">
+      <label>SSS (₱)<input id="edit_SSS" type="number" step="0.01" placeholder="0.00"></label>
+      <label>PhilHealth (₱)<input id="edit_PH" type="number" step="0.01" placeholder="0.00"></label>
+      <label>Pag-IBIG (₱)<input id="edit_PI" type="number" step="0.01" placeholder="0.00"></label>
+    </div>
+
+    <div class="modal-actions" style="margin-top:18px;">
+      <button class="gray" onclick="document.getElementById('prEditModal').classList.add('hidden')">Cancel</button>
+      <button class="primary" id="prEditApplyBtn" onclick="prSaveEditDeductions()">Save Deductions</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+  let prData = [], prEmps = [];
+  let prRole = 'guest';
+  let prChartInstance = null;
+  let prStatsReqId = 0, prListReqId = 0, prStatsDebounceTimer = null;
+  let prEditTargetId = null;
+  let prCurrentPage = 1, prPageSize = 10;
+
+  window.togglePrMenu = function(e, id) {
+    e.stopPropagation();
+    document.querySelectorAll('.menu-content').forEach(m => {
+      if (m.id !== 'menu_' + id) m.classList.remove('show');
+    });
+    const menu = document.getElementById('menu_' + id);
+    if (menu) menu.classList.toggle('show');
+  };
+
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.menu-wrapper')) {
+      document.querySelectorAll('.menu-content').forEach(m => m.classList.remove('show'));
+    }
+  });
+
+  window.addEventListener('DOMContentLoaded', () => setTimeout(initPayroll, 100));
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    setTimeout(initPayroll, 100);
+  }
+
+  function initPayroll() {
+    const fromEl = document.getElementById('pr_From');
+    const toEl = document.getElementById('pr_To');
+    if (fromEl && toEl) {
+      const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+      const fmtLocal = d => {
+        const yy = d.getFullYear(), mm = String(d.getMonth()+1).padStart(2,'0'), dd = String(d.getDate()).padStart(2,'0');
+        return yy+'-'+mm+'-'+dd;
+      };
+      fromEl.value = fmtLocal(new Date(y, m, 1));
+      toEl.value = fmtLocal(new Date(y, m+1, 0));
+    }
+
+    google.script.run.withSuccessHandler(ctx => {
+      if (!ctx) return;
+      prRole = ctx.role;
+
+      if (prRole === 'employee') {
+        const adminPanel = document.getElementById('prAdminPanel');
+        const dashGrid = document.getElementById('prDashGrid');
+        const stats = document.getElementById('prStats');
+        if (adminPanel) adminPanel.style.display = 'none';
+        if (dashGrid) dashGrid.style.display = 'none';
+        if (stats) stats.style.display = 'none';
+      }
+
+      google.script.run.withSuccessHandler(emps => {
+        prEmps = emps || [];
+        const filterSel = document.getElementById('pr_FilterEmp');
+        if (filterSel) {
+          filterSel.innerHTML = '<option value="">All Employees</option>' +
+            prEmps.map(e => `<option value="${escHtml(e.ID)}">${escHtml(e.Name)}${e.EmpNo ? ' (' + escHtml(e.EmpNo) + ')' : ''}</option>`).join('');
+        }
+        refreshPr();
+      }).withFailureHandler(err => console.error(err)).emp_list_lite();
+
+    }).withFailureHandler(err => console.error(err)).getMyContext();
+  }
+
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function fmtDate(d) {
+    if (!d) return '';
+    const str = String(d).slice(0, 10);
+    const parts = str.split('-');
+    if (parts.length !== 3) return str;
+    return `${parts[1]}/${parts[2]}/${parts[0]}`;
+  }
+
+  function fmtChartDate(d) {
+    if (!d) return '';
+    const parts = String(d).split('-');
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const idx = Number(parts[1]) - 1;
+    if (!months[idx]) return d;
+    return months[idx] + ' ' + Number(parts[2]);
+  }
+
+  function fmtMoney(v) {
+    if (v === '' || v === null || v === undefined) return '';
+    const n = Number(v);
+    if (isNaN(n)) return v;
+    return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function fmtHoursDecimal(h) {
+    if (h === '' || h === null || h === undefined) return '—';
+    const n = Number(h);
+    if (!isFinite(n) || n === 0) return '—';
+    return n.toFixed(2) + ' hrs';
+  }
+
+  function prEmpName(id) {
+    const e = prEmps.find(x => String(x.ID) === String(id) || String(x.EmpNo) === String(id));
+    return e ? e.Name : id;
+  }
+
+  function badgeClass(status) {
+    const s = String(status || '').trim();
+    return s ? 'badge ' + s : 'badge';
+  }
+
+  function prRender() {
+    try {
+      const filterVal = document.getElementById('pr_FilterEmp').value;
+      let displayData = prData;
+      if (filterVal) {
+        const target = prEmps.find(e => String(e.ID) === String(filterVal) || String(e.EmpNo) === String(filterVal));
+        const keys = new Set([String(filterVal)]);
+        if (target) {
+          if (target.ID !== undefined && target.ID !== '') keys.add(String(target.ID));
+          if (target.EmpNo !== undefined && target.EmpNo !== '') keys.add(String(target.EmpNo));
+        }
+        displayData = prData.filter(p => keys.has(String(p.EmpID)));
+      }
+      displayData = displayData.slice().reverse();
+
+      const total = displayData.length;
+      const totalPages = Math.max(1, Math.ceil(total / prPageSize));
+      if (prCurrentPage > totalPages) prCurrentPage = totalPages;
+      const startIdx = (prCurrentPage - 1) * prPageSize;
+      const pageRows = displayData.slice(startIdx, startIdx + prPageSize);
+
+      const tb = document.querySelector('.pr-table tbody');
+      if (tb) {
+        tb.innerHTML = '';
+        if (!total) {
+          tb.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--text-tertiary);padding:24px">No payroll records found. Click "Run Payroll" to generate.</td></tr>';
+        } else {
+          pageRows.forEach(p => {
+            let actionMenu = '—';
+            if (prRole !== 'employee') {
+              const editBtn = p.Status === 'Draft' ? `<a class="menu-item edit" onclick="prEditSingle('${escHtml(p.ID)}')">Edit Deductions</a>` : '';
+              const approveBtn = p.Status === 'Draft' ? `<a class="menu-item approve" onclick="prApprove('${escHtml(p.ID)}')">Approve</a>` : '';
+              const delBtn = `<a class="menu-item delete" onclick="prDel('${escHtml(p.ID)}')">Delete</a>`;
+              actionMenu = `
+                <div class="menu-wrapper">
+                  <button class="menu-btn" onclick="togglePrMenu(event, '${escHtml(p.ID)}')">&#8942;</button>
+                  <div class="menu-content" id="menu_${escHtml(p.ID)}">
+                    ${editBtn}${approveBtn}${delBtn}
+                  </div>
+                </div>`;
+            }
+
+            const pdfBtn = p.PayslipUrl
+              ? `<a href="${escHtml(p.PayslipUrl)}" target="_blank"><button class="green small" style="padding:3px 8px;min-height:auto;font-size:11px;">PDF</button></a>`
+              : '<span style="color:var(--text-tertiary);font-size:11.5px">—</span>';
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td style="font-weight:600">${escHtml(prEmpName(p.EmpID))}</td>
+              <td style="white-space:nowrap">${fmtDate(p.PeriodStart)} → ${fmtDate(p.PeriodEnd)}</td>
+              <td style="font-variant-numeric:tabular-nums">${fmtHoursDecimal(p.Hours)}</td>
+              <td>${fmtMoney(p.GrossPay)}</td>
+              <td>${fmtMoney(p.Deductions)}</td>
+              <td>${fmtMoney(p.LoanDeduct)}</td>
+              <td><b style="color:var(--primary)">${fmtMoney(p.NetPay)}</b></td>
+              <td><span class="${badgeClass(p.Status)}">${escHtml(p.Status || '')}</span></td>
+              <td>${pdfBtn}</td>
+              <td style="text-align:right;">${actionMenu}</td>`;
+            tb.appendChild(tr);
+          });
+        }
+      }
+
+      const mList = document.getElementById('prMobileList');
+      if (mList) {
+        mList.innerHTML = '';
+        if (!total) {
+          mList.innerHTML = '<div class="empty-state">No payroll records found. Click "Run Payroll" to generate.</div>';
+        } else {
+          pageRows.forEach(p => {
+            const pdfBtn = p.PayslipUrl
+              ? `<a href="${escHtml(p.PayslipUrl)}" target="_blank"><button class="green small" style="padding:5px 10px;min-height:auto;font-size:12px">View PDF</button></a>`
+              : '';
+            let actionBtns = '';
+            if (prRole !== 'employee') {
+              if (p.Status === 'Draft') {
+                actionBtns += `<button class="gray small" onclick="prEditSingle('${escHtml(p.ID)}')" style="padding:5px 10px;min-height:auto;font-size:12px">Edit</button>`;
+                actionBtns += `<button class="green small" onclick="prApprove('${escHtml(p.ID)}')" style="padding:5px 10px;min-height:auto;font-size:12px">Approve</button>`;
+              }
+              actionBtns += `<button class="danger small" onclick="prDel('${escHtml(p.ID)}')" style="padding:5px 10px;min-height:auto;font-size:12px">Delete</button>`;
+            }
+
+            const card = document.createElement('div');
+            card.className = 'pr-mobile-card';
+            card.innerHTML = `
+              <div class="pr-mobile-header">
+                <div>
+                  <div class="pr-mobile-title">${escHtml(prEmpName(p.EmpID))}</div>
+                  <div class="pr-mobile-sub">${fmtDate(p.PeriodStart)} to ${fmtDate(p.PeriodEnd)}</div>
+                </div>
+                <span class="${badgeClass(p.Status)}">${escHtml(p.Status || '')}</span>
+              </div>
+              <div class="pr-mobile-row"><span>Total Hours</span><span>${fmtHoursDecimal(p.Hours)}</span></div>
+              <div class="pr-mobile-row"><span>Gross Pay</span><span>${fmtMoney(p.GrossPay)}</span></div>
+              ${Number(p.Deductions) > 0 ? `<div class="pr-mobile-row"><span>Gov Deductions</span><span style="color:var(--danger)">-${fmtMoney(p.Deductions)}</span></div>` : ''}
+              ${Number(p.LoanDeduct) > 0 ? `<div class="pr-mobile-row"><span>Loan Deduct</span><span style="color:var(--danger)">-${fmtMoney(p.LoanDeduct)}</span></div>` : ''}
+              <div class="pr-mobile-row" style="border-top:1px dashed var(--border-soft); padding-top:6px; margin-top:6px;">
+                <span style="font-weight:700; color:var(--text)">NET PAY</span>
+                <span style="font-weight:800; font-size:15px; color:var(--primary)">${fmtMoney(p.NetPay)}</span>
+              </div>
+              <div class="pr-mobile-actions">${pdfBtn}${actionBtns}</div>`;
+            mList.appendChild(card);
+          });
+        }
+      }
+
+      renderPrPagination(total, startIdx, pageRows.length);
+    } catch (e) {
+      console.error("Render error:", e);
+    }
+  }
+
+  function renderPrPagination(total, startIdx, count) {
+    const info = document.getElementById('prPageInfo');
+    const nums = document.getElementById('prPageNums');
+    const prevBtn = document.getElementById('prPrevBtn');
+    const nextBtn = document.getElementById('prNextBtn');
+    if (!info) return;
+
+    const totalPages = Math.max(1, Math.ceil(total / prPageSize));
+    if (!total) {
+      info.textContent = 'Showing 0 of 0 records';
+      nums.innerHTML = '';
+      prevBtn.disabled = true; nextBtn.disabled = true;
+      return;
+    }
+    info.textContent = `Showing ${startIdx + 1}–${startIdx + count} of ${total} records`;
+    prevBtn.disabled = prCurrentPage <= 1;
+    nextBtn.disabled = prCurrentPage >= totalPages;
+
+    nums.innerHTML = '';
+    let startPage = Math.max(1, prCurrentPage - 2);
+    let endPage = Math.min(totalPages, startPage + 4);
+    if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
+
+    for (let p = startPage; p <= endPage; p++) {
+      const b = document.createElement('button');
+      b.className = 'pr-page-btn' + (p === prCurrentPage ? ' active' : '');
+      b.textContent = p;
+      b.onclick = () => { prCurrentPage = p; prRender(); };
+      nums.appendChild(b);
+    }
+  }
+
+  window.prPrevPage = () => { if (prCurrentPage > 1) { prCurrentPage--; prRender(); } };
+  window.prNextPage = () => { prCurrentPage++; prRender(); };
+  window.prSetPageSize = (v) => { prPageSize = Number(v) || 10; prCurrentPage = 1; prRender(); };
+
+  function renderDashboard(stats) {
+    const dashGrid = document.getElementById('prDashGrid');
+    if (!stats || !stats.dailyTable || !stats.dailyTable.length) {
+      if (dashGrid) dashGrid.style.display = 'none';
+      return;
+    }
+
+    if (dashGrid) dashGrid.style.display = 'grid';
+
+    const tb = document.getElementById('prDailyBody');
+    if (tb) {
+      tb.innerHTML = stats.dailyTable.map(d => `
+        <tr>
+          <td style="white-space:nowrap">${fmtDate(d.date)}</td>
+          <td>${d.employees}</td>
+          <td>${Number(d.hours).toFixed(2)}</td>
+          <td style="font-weight:600">${fmtMoney(d.gross)}</td>
+        </tr>
+      `).join('');
+    }
+
+    const canvas = document.getElementById('prChartCanvas');
+    if (!canvas) return;
+    if (prChartInstance) { try { prChartInstance.destroy(); } catch (e) {} prChartInstance = null; }
+    if (!window.Chart) return;
+    if (typeof window.applyChartDefaults === 'function') window.applyChartDefaults();
+
+    const t = typeof window.getChartTheme === 'function' ? window.getChartTheme() : {
+      font: "'DM Sans', sans-serif", textMuted: '#4b5563', grid: 'rgba(17,24,39,0.06)',
+      primary: '#1e40af', success: '#059669'
+    };
+
+    const displayLabels = stats.chart.labels.map(l => fmtChartDate(l));
+
+    prChartInstance = new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: displayLabels,
+        datasets: [
+          {
+            label: 'Est. Gross Cost',
+            data: stats.chart.gross,
+            backgroundColor: t.primary,
+            borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },
+            borderSkipped: 'bottom',
+            maxBarThickness: 26
+          },
+          {
+            label: 'Est. Net Cost',
+            data: stats.chart.net,
+            backgroundColor: t.success,
+            borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },
+            borderSkipped: 'bottom',
+            maxBarThickness: 26
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: true, position: 'top', align: 'end', labels: { color: t.textMuted, usePointStyle: true, pointStyle: 'circle', boxWidth: 7, boxHeight: 7, font: { size: 11, family: t.font, weight: '500' } } },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return ' ' + context.dataset.label + ': ₱' + Number(context.raw).toLocaleString(undefined, { minimumFractionDigits: 2 });
+              }
+            }
+          }
+        },
+        scales: {
+          y: { beginAtZero: true, border: { display: false }, ticks: { color: t.textMuted, font: { size: 10.5, family: t.font }, callback: v => '₱' + (window.fmtCompactNum ? window.fmtCompactNum(v) : v) }, grid: { color: t.grid } },
+          x: { border: { display: false }, ticks: { color: t.textMuted, font: { size: 10.5, family: t.font } }, grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  function refreshPr() {
+    const reqId = ++prListReqId;
+    google.script.run
+      .withSuccessHandler(rows => {
+        if (reqId !== prListReqId) return;
+        prData = rows || [];
+        prCurrentPage = 1;
+        prRender();
+
+        const loading = document.getElementById('prLoading');
+        const wrap = document.getElementById('prTableWrap');
+        if (loading) loading.style.display = 'none';
+        if (wrap) wrap.style.display = 'block';
+
+        prFilterChanged();
+      })
+      .withFailureHandler(err => {
+        if (reqId !== prListReqId) return;
+        const loading = document.getElementById('prLoading');
+        if (loading) loading.innerHTML = '<span style="color:var(--danger)">Error loading data: ' + escHtml(err.message) + '</span>';
+      })
+      .payroll_list();
+  }
+
+  window.prFilterChanged = function() {
+    const from = document.getElementById('pr_From').value;
+    const to = document.getElementById('pr_To').value;
+    const empFilter = document.getElementById('pr_FilterEmp').value;
+    if (!from || !to) return;
+
+    if (prRole !== 'employee') {
+      if (prStatsDebounceTimer) clearTimeout(prStatsDebounceTimer);
+      prStatsDebounceTimer = setTimeout(() => {
+        const reqId = ++prStatsReqId;
+        google.script.run.withSuccessHandler(stats => {
+          if (reqId !== prStatsReqId) return;
+          if (!stats) return;
+
+          const statGrid = document.getElementById('prStats');
+          if (statGrid) statGrid.style.display = 'grid';
+
+          const g = document.getElementById('statGross'); if (g) g.textContent = fmtMoney(stats.totalGross);
+          const n = document.getElementById('statNet'); if (n) n.textContent = fmtMoney(stats.totalNet);
+          const h = document.getElementById('statHours'); if (h) h.textContent = fmtHoursDecimal(stats.totalHours);
+          const c = document.getElementById('statCount'); if (c) c.textContent = stats.count;
+
+          renderDashboard(stats);
+        }).withFailureHandler(err => {
+          if (reqId !== prStatsReqId) return;
+          console.error('Stats error:', err);
+        }).payroll_getStats(from, to, empFilter);
+      }, 250);
+    }
+    prCurrentPage = 1;
+    prRender();
+  };
+
+  window.prRun = function() {
+    const fromEl = document.getElementById('pr_From'), toEl = document.getElementById('pr_To'), empFilter = document.getElementById('pr_FilterEmp').value;
+    if (!fromEl.value || !toEl.value) return alert('Pick both dates');
+    const from = fromEl.value.trim(), to = toEl.value.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return alert('Invalid start date');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) return alert('Invalid end date');
+    if (from > to) return alert('Start date cannot be after end date.');
+
+    let msg = 'Generate Draft Payroll for ' + from + ' to ' + to + '?\n\n';
+    msg += empFilter ? 'This will calculate pay for ONLY the selected employee.' : 'This will calculate pay for ALL employees.';
+    if (!window.confirm(msg)) return;
+
+    const btn = document.getElementById('prRunBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Generating…'; }
+
+    const msgBox = document.getElementById('prMsg');
+    if (msgBox) msgBox.innerHTML = '<div style="padding:8px 12px;background:var(--primary-light);color:var(--primary);border-radius:var(--r-sm);margin-bottom:10px;font-size:12.5px;">Generating Draft payroll… please wait.</div>';
+
+    google.script.run.withSuccessHandler(res => {
+      const summary = (res || []).map(r => escHtml(r.emp) + ': ' + r.days + ' days, ' + escHtml(r.hours) + ' hrs, Net ' + r.net).join('<br>');
+      if (msgBox) msgBox.innerHTML = '<div style="padding:8px 12px;background:var(--success-bg);color:var(--success);border-radius:var(--r-sm);margin-bottom:10px;font-size:12.5px;"><b>Draft Payroll generated.</b><br>' + summary + '</div>';
+      if (btn) { btn.disabled = false; btn.textContent = 'Run Payroll'; }
+      refreshPr();
+    }).withFailureHandler(err => {
+      if (msgBox) msgBox.innerHTML = '<div style="padding:8px 12px;background:var(--danger-bg);color:var(--danger);border-radius:var(--r-sm);margin-bottom:10px;font-size:12.5px;"><b>Error:</b> ' + escHtml(err.message) + '</div>';
+      if (btn) { btn.disabled = false; btn.textContent = 'Run Payroll'; }
+    }).payroll_run(from, to, empFilter);
+  };
+
+  window.prApprove = function(id) {
+    if (!window.confirm('Approve this payroll record?\n\nThis will deduct the loan balances and email the payslip to the employee.')) return;
+    const msgBox = document.getElementById('prMsg');
+    if (msgBox) msgBox.innerHTML = '<div style="padding:8px 12px;background:var(--primary-light);color:var(--primary);border-radius:var(--r-sm);margin-bottom:10px;font-size:12.5px;">Approving payroll… please wait.</div>';
+
+    google.script.run.withSuccessHandler(() => {
+      if (msgBox) msgBox.innerHTML = '<div style="padding:8px 12px;background:var(--success-bg);color:var(--success);border-radius:var(--r-sm);margin-bottom:10px;font-size:12.5px;">Payroll approved and payslip sent!</div>';
+      refreshPr();
+    }).withFailureHandler(err => {
+      if (msgBox) msgBox.innerHTML = '<div style="padding:8px 12px;background:var(--danger-bg);color:var(--danger);border-radius:var(--r-sm);margin-bottom:10px;font-size:12.5px;"><b>Error:</b> ' + escHtml(err.message) + '</div>';
+    }).payroll_approve(id);
+  };
+
+  window.prDel = function(id) {
+    if (!window.confirm('Delete this Draft?')) return;
+    google.script.run.withSuccessHandler(() => refreshPr()).payroll_delete(id);
+  };
+
+  window.prEditSingle = function(id) {
+    prEditTargetId = id;
+    const record = prData.find(p => p.ID === id);
+    if (!record) return;
+
+    document.getElementById('prModalTitle').textContent = 'Edit Deductions: ' + prEmpName(record.EmpID);
+    document.getElementById('prModalDesc').innerHTML = 'Adjust the SSS, PhilHealth, and Pag-IBIG amounts for this employee.';
+    document.getElementById('prEditApplyBtn').textContent = 'Save Deductions';
+
+    document.getElementById('edit_SSS').value = record.SSS || '';
+    document.getElementById('edit_PH').value = record.PhilHealth || '';
+    document.getElementById('edit_PI').value = record.PagIBIG || '';
+
+    document.getElementById('prEditModal').classList.remove('hidden');
+  };
+
+  window.prSaveEditDeductions = function() {
+    const sss = Number(document.getElementById('edit_SSS').value) || 0;
+    const ph  = Number(document.getElementById('edit_PH').value) || 0;
+    const pi  = Number(document.getElementById('edit_PI').value) || 0;
+
+    if (sss < 0 || ph < 0 || pi < 0) return alert('Deduction amounts cannot be negative.');
+    if (!prEditTargetId) return;
+
+    const record = prData.find(p => p.ID === prEditTargetId);
+    if (!record) return alert('Record not found.');
+
+    const payload = [{ ID: record.ID, SSS: sss, PhilHealth: ph, PagIBIG: pi }];
+    const btn = document.getElementById('prEditApplyBtn');
+    const originalText = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+
+    google.script.run.withSuccessHandler(() => {
+      document.getElementById('prEditModal').classList.add('hidden');
+      if (window.showToast) showToast('Deductions updated', 'success');
+      if (btn) { btn.disabled = false; btn.textContent = originalText; }
+      prEditTargetId = null;
+      refreshPr();
+    }).withFailureHandler(err => {
+      alert('Error: ' + err.message);
+      if (btn) { btn.disabled = false; btn.textContent = originalText; }
+    }).payroll_saveBulkDeductions(payload);
+  };
+}
+</script>
